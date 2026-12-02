@@ -92,3 +92,6 @@ backend/test.txt
 
 # Exit-gate LLM decision cache (regenerable, large)
 backend/data/exit_gate_llm_cache.sqlite*
+
+# Forecast cache (per-run artifacts keyed by model inputs)
+backend/cache/forecast/
