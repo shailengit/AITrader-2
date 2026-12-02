@@ -114,7 +114,7 @@ async def startup_event():
 # Import routers
 from app.routers import sectors, screener, quantgen, health, earnings, markov, coach, strategy_lab, terminal
 from app.routers import hypotheses, coach_strategy, alpaca, brain
-from app.routers import calendar, notify, intel, intraday, posture, packs, desk, forecast
+from app.routers import calendar, notify, intel, intraday, posture, packs, desk, forecast, factors
 
 # Include routers. Health stays open (harmless, needed by load checks).
 # Everything else requires the API token. The terminal router is protected
@@ -141,6 +141,7 @@ app.include_router(posture.router, prefix="/api", tags=["Market Posture"], depen
 app.include_router(packs.router, prefix="/api", tags=["Screener Packs"], dependencies=_AUTH)
 app.include_router(desk.router, prefix="/api", tags=["Analyst Desk"], dependencies=_AUTH)
 app.include_router(forecast.router, prefix="/api", tags=["Forecast"], dependencies=_AUTH)
+app.include_router(factors.router, prefix="/api", tags=["Factors & Edge"], dependencies=_AUTH)
 
 
 # Root endpoint (requires the API token; leaks no internal details)

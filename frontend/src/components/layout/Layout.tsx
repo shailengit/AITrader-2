@@ -2,7 +2,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import {
   ArrowLeft, BookOpen, LayoutGrid, PieChart, Filter, Braces, CalendarDays,
-  Activity, MessageSquare, FlaskConical, Lightbulb, Terminal, Timer, Gauge, BrainCircuit,
+  Activity, MessageSquare, FlaskConical, Lightbulb, Terminal, Timer, Gauge, BrainCircuit, Sigma, GitBranch,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TerminalHost } from "../terminal/TerminalHost";
@@ -23,6 +23,8 @@ const pageTitles: Record<string, string> = {
   "/posture": "Market Posture",
   "/desk": "Analyst Desk",
   "/forecast": "Forecast",
+  "/factors": "Factor Lab",
+  "/edge": "Edge Research",
 };
 
 const REFERRER_KEY = "tc_last_app_referrer";
@@ -76,6 +78,8 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/intel",       label: "Research Desk",     icon: BookOpen,       match: "/intel" },
       { to: "/desk",        label: "Analyst Desk",      icon: BrainCircuit,   match: "/desk" },
       { to: "/forecast",    label: "Forecast",          icon: Activity,       match: "/forecast" },
+      { to: "/factors",     label: "Factor Lab",        icon: Sigma,          match: "/factors" },
+      { to: "/edge",        label: "Edge Research",     icon: GitBranch,      match: "/edge" },
       { to: "/markov",      label: "Markov Trader",     icon: Activity,       match: "/markov" },
       { to: "/coach",       label: "Trade Coach",       icon: MessageSquare,  match: "/coach" },
       { to: "/strategy-lab",label: "Strategy Lab",      icon: FlaskConical,   match: "/strategy-lab" },

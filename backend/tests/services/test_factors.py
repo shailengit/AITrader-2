@@ -118,3 +118,15 @@ def test_a_constant_factor_has_no_information():
     summary = ic_summary(ic_series(factor, fwd))
     assert summary["n"] == 0
     assert summary["ic_mean"] == 0.0
+
+
+def test_ic_from_frames_ranks_a_real_factor_positively():
+    from app.services.factors.bench import ic_from_frames
+
+    frames = {}
+    for index, drift in enumerate([0.0005, 0.0010, 0.0015, 0.0020, 0.0025, 0.0030]):
+        closes = [100.0 * np.exp(drift * t) for t in range(140)]
+        frames[f"T{index}"] = bars(closes)
+    results = ic_from_frames(frames, ["mom_20"], horizon=5)
+    assert results["mom_20"]["ic_mean"] > 0.9
+    assert results["mom_20"]["n"] > 50

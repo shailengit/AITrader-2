@@ -21,6 +21,8 @@ import Intraday from './pages/Intraday'
 import Posture from './pages/Posture'
 import Desk from './pages/Desk'
 import Forecast from './pages/Forecast'
+import Factors from './pages/Factors'
+import Edge from './pages/Edge'
 
 function App() {
   return (
@@ -102,6 +104,8 @@ function App() {
             <Route path="posture" element={<ErrorBoundary><Posture /></ErrorBoundary>} />
             <Route path="desk" element={<ErrorBoundary><Desk /></ErrorBoundary>} />
             <Route path="forecast" element={<ErrorBoundary><Forecast /></ErrorBoundary>} />
+            <Route path="factors" element={<ErrorBoundary><Factors /></ErrorBoundary>} />
+            <Route path="edge" element={<ErrorBoundary><Edge /></ErrorBoundary>} />
           </Route>
         </Routes>
       </BrowserRouter>

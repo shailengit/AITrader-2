@@ -92,3 +92,18 @@ def test_returns_explained_by_the_factor_have_no_alpha():
 def test_too_little_data_is_reported_not_guessed():
     result = residual_edge(pd.Series([0.01, 0.02]), pd.DataFrame({"f": [1.0, 2.0]}))
     assert result["error"]
+
+
+def test_a_hypothesis_becomes_an_honest_draft_with_open_questions():
+    from app.services.edge.pipeline import draft_from_hypothesis
+
+    draft = draft_from_hypothesis(
+        {"why": "Sector leaders keep leading", "source": "sectors", "ticker": "XLK"}
+    )
+    assert draft["hypothesis"] == "Sector leaders keep leading"
+    assert draft["data_ready"] is True
+    assert draft["lookahead_safe"] is False     # must be declared, not assumed
+    assert draft["entry_rule"] == ""
+    result = review(draft)
+    assert result["verdict"] == "REJECT"
+    assert "lookahead" in result["failed"]
