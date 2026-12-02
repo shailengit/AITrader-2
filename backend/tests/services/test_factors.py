@@ -130,3 +130,26 @@ def test_ic_from_frames_ranks_a_real_factor_positively():
     results = ic_from_frames(frames, ["mom_20"], horizon=5)
     assert results["mom_20"]["ic_mean"] > 0.9
     assert results["mom_20"]["n"] > 50
+
+
+def test_run_ic_clamps_a_caller_supplied_ticker_list(monkeypatch):
+    from app.services.factors import bench
+
+    seen = []
+    monkeypatch.setattr(
+        bench, "_daily", lambda ticker, as_of: seen.append(ticker) or None
+    )
+    symbols = [chr(65 + i) for i in range(20)]
+    bench.run_ic(symbols, universe_limit=5, as_of="2026-11-30")
+    assert len(seen) == 5
+
+
+def test_run_ic_drops_invalid_and_duplicate_symbols(monkeypatch):
+    from app.services.factors import bench
+
+    seen = []
+    monkeypatch.setattr(
+        bench, "_daily", lambda ticker, as_of: seen.append(ticker) or None
+    )
+    bench.run_ic(["aapl", "AAPL", "BRK-B", ""], universe_limit=10, as_of="2026-11-30")
+    assert seen == ["AAPL"]

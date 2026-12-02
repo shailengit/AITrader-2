@@ -34,7 +34,7 @@ def factors() -> dict:
 
 
 class IcRequest(BaseModel):
-    tickers: Optional[List[str]] = None
+    tickers: Optional[List[str]] = Field(default=None, max_length=500)
     as_of: Optional[date] = None
     factor_names: Optional[List[str]] = None
     horizon: int = Field(default=5, ge=1, le=60)
@@ -81,6 +81,11 @@ def edge_pipeline(limit: int = 20) -> dict:
     return {"candidates": run_pipeline(limit)}
 
 
+MAX_RESIDUAL_POINTS = 5000
+MIN_RESIDUAL_POINTS = 10
+MAX_RESIDUAL_FACTORS = 32
+
+
 class ResidualRequest(BaseModel):
     returns: List[float]
     factors: Dict[str, List[float]]
@@ -91,8 +96,18 @@ class ResidualRequest(BaseModel):
 def edge_residual(request: ResidualRequest) -> dict:
     import pandas as pd
 
-    lengths = {len(request.returns)} | {len(values) for values in request.factors.values()}
-    if len(lengths) != 1:
+    points = len(request.returns)
+    if not MIN_RESIDUAL_POINTS <= points <= MAX_RESIDUAL_POINTS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"returns must contain {MIN_RESIDUAL_POINTS}-{MAX_RESIDUAL_POINTS} points",
+        )
+    if not 1 <= len(request.factors) <= MAX_RESIDUAL_FACTORS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"1-{MAX_RESIDUAL_FACTORS} factors are allowed",
+        )
+    if any(len(values) != points for values in request.factors.values()):
         raise HTTPException(status_code=422, detail="all series must have the same length")
     result = residual_edge(
         pd.Series(request.returns, name="ret"),

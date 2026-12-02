@@ -111,3 +111,40 @@ def test_the_edge_pipeline_is_delegated(auth, monkeypatch):
     r = client.get("/api/edge/pipeline", headers=auth)
     assert r.status_code == 200
     assert r.json()["candidates"][0]["hypothesis_id"] == "h1"
+
+
+def test_residual_rejects_an_oversized_series(auth):
+    r = client.post(
+        "/api/edge/residual",
+        json={"returns": [0.0] * 5001, "factors": {"f": [0.0] * 5001}},
+        headers=auth,
+    )
+    assert r.status_code == 422
+
+
+def test_residual_rejects_too_few_points(auth):
+    r = client.post(
+        "/api/edge/residual",
+        json={"returns": [0.01] * 5, "factors": {"f": [0.01] * 5}},
+        headers=auth,
+    )
+    assert r.status_code == 422
+
+
+def test_residual_rejects_too_many_factors(auth):
+    factors = {f"f{i}": [0.01] * 30 for i in range(33)}
+    r = client.post(
+        "/api/edge/residual",
+        json={"returns": [0.01] * 30, "factors": factors},
+        headers=auth,
+    )
+    assert r.status_code == 422
+
+
+def test_ic_request_rejects_too_many_tickers(auth):
+    r = client.post(
+        "/api/factors/ic",
+        json={"tickers": [f"T{i}" for i in range(501)]},
+        headers=auth,
+    )
+    assert r.status_code == 422

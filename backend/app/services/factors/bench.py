@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from typing import Dict, Iterable, List, Optional
@@ -16,6 +17,23 @@ logger = logging.getLogger(__name__)
 
 PANEL_LOOKBACK_DAYS = 500
 MIN_BARS = 80
+MAX_WORKERS = 8
+
+# Same supported-symbol rule as the posture fanout: dashes are rejected by the
+# data layer, so they are filtered before any query is issued.
+_SUPPORTED_TICKER = re.compile(r"^[A-Z]{1,5}$")
+
+
+def _clean_tickers(tickers: Iterable[str]) -> List[str]:
+    cleaned: List[str] = []
+    seen = set()
+    for ticker in tickers:
+        symbol = (ticker or "").strip().upper()
+        if not _SUPPORTED_TICKER.match(symbol) or symbol in seen:
+            continue
+        seen.add(symbol)
+        cleaned.append(symbol)
+    return cleaned
 
 
 def ic_from_frames(
@@ -73,11 +91,14 @@ def run_ic(
         from app.services.markov.posture_service import universe
 
         tickers = universe(universe_limit)
-    tickers = [ticker.upper() for ticker in tickers]
+    # Clamp and validate regardless of where the list came from: a caller can
+    # otherwise fan out to an unbounded number of DB reads.
+    limit = max(1, int(universe_limit))
+    tickers = _clean_tickers(tickers)[:limit]
     if not tickers:
         return {"as_of": as_of, "horizon": horizon, "universe_size": 0, "factors": {}}
 
-    workers = max(1, min(max_workers, len(tickers)))
+    workers = max(1, min(int(max_workers), MAX_WORKERS, len(tickers)))
     frames: Dict[str, pd.DataFrame] = {}
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for ticker, frame in zip(tickers, pool.map(lambda t: _daily(t, as_of), tickers)):
