@@ -34,9 +34,13 @@ CRISIS_DRAWDOWN = 0.20
 class StrategyRunner:
     """Generic daily strategy runner that connects any Strategy to Alpaca."""
 
-    def __init__(self, strategy: Strategy, prefix: str = ""):
+    def __init__(self, strategy: Strategy, prefix: str = "", *, mandate=None):
         self.strategy = strategy
         self.alpaca = AlpacaClient(prefix=prefix)
+        #: Optional frozen order mandate. None (the default) preserves the
+        #: existing behaviour exactly; when present, new entries are checked
+        #: against it immediately before submission.
+        self.mandate = mandate
         # Honor the strategy's RotationConfig for exits/protection/min-hold so
         # the live runner trades the same parameters the backtest used (instead
         # of always using these module-level defaults).
@@ -305,6 +309,24 @@ class StrategyRunner:
             "crisis_mode": False,
         }
 
+        # ── Step 0: Kill switch ──
+        # Deliberately checked before anything else: no crisis liquidation, no
+        # exits, no entries. The switch is file/env based so it works when the
+        # database or the broker API is unhealthy.
+        try:
+            from app.services.live.kill_switch import status as kill_status
+
+            halt_state = kill_status()
+        except Exception:
+            halt_state = {"halted": False, "reason": ""}
+        if halt_state.get("halted"):
+            logger.warning(
+                "KILL SWITCH ACTIVE — no orders placed (%s)", halt_state.get("reason")
+            )
+            result["status"] = "halted"
+            result["halt_reason"] = halt_state.get("reason", "")
+            return result
+
         # ── Step 1: Crisis override ──
         if self.check_crisis_override(as_of_date):
             logger.warning("CRISIS OVERRIDE ACTIVE — going to cash")
@@ -400,6 +422,7 @@ class StrategyRunner:
             sizing = self.strategy.sizing_pcts
 
             opened = 0
+            spent_today = 0.0
             for rank, signal in enumerate(signals):
                 if opened >= slots_available:
                     break
@@ -412,6 +435,32 @@ class StrategyRunner:
                 qty = max(1, int(target_value / signal.price))
 
                 try:
+                    side = "buy" if signal.side == "long" else "sell"
+                    if self.mandate is not None:
+                        from app.services.live.mandate import OrderIntent, check_order
+
+                        decision = check_order(
+                            self.mandate,
+                            OrderIntent(
+                                ticker=signal.ticker,
+                                side=side,
+                                qty=qty,
+                                price=float(signal.price),
+                            ),
+                            equity=portfolio_value,
+                            spent_today=spent_today,
+                        )
+                        if not decision.approved:
+                            result["errors"].append(
+                                f"Mandate blocked {signal.ticker}: "
+                                + ", ".join(decision.reasons)
+                            )
+                            logger.warning(
+                                "Mandate blocked %s: %s", signal.ticker, decision.reasons
+                            )
+                            continue
+                        spent_today += qty * float(signal.price)
+
                     # When the trail is postponed the entry bracket carries a
                     # FIXED hard stop instead; the runner attaches the trail
                     # once the position is old enough. Without a hard stop
@@ -421,7 +470,7 @@ class StrategyRunner:
                     self.alpaca.submit_bracket_order(
                         symbol=signal.ticker,
                         qty=qty,
-                        side="buy" if signal.side == "long" else "sell",
+                        side=side,
                         take_profit_pct=self.take_profit,
                         trailing_stop_pct=trailing_pct,
                         hard_stop_pct=hard_pct,

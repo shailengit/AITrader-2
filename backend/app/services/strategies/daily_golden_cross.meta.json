@@ -1,9 +1,9 @@
 {
-  "cagr_pct": 20.15,
-  "sharpe_ratio": 0.89,
-  "total_return_pct": 140.78,
-  "win_rate": 29.5,
-  "max_drawdown_pct": 34.94,
-  "total_trades": 394,
-  "last_backtest": "2026-10-03"
+  "cagr_pct": 9.38,
+  "sharpe_ratio": 0.51,
+  "total_return_pct": 486.64,
+  "win_rate": 29.9,
+  "max_drawdown_pct": 52.73,
+  "total_trades": 1437,
+  "last_backtest": "2026-11-26"
 }

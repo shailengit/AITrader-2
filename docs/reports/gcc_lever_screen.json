@@ -1,0 +1,397 @@
+{
+  "starts": [
+    "2018-01-01",
+    "2019-01-02",
+    "2020-01-01",
+    "2021-01-04",
+    "2022-01-01",
+    "2023-01-03"
+  ],
+  "end": "2026-07-08",
+  "capital": 100000.0,
+  "runs": [
+    {
+      "config": "ref_equal",
+      "start": "2018-01-01",
+      "end": "2026-07-08",
+      "cagr_pct": 16.58,
+      "alpha_pct": 53.36,
+      "sharpe_ratio": 0.87,
+      "max_drawdown_pct": 27.67,
+      "win_rate": 30.4,
+      "profit_factor": 1.65,
+      "total_trades": 375,
+      "total_return_pct": 269.27,
+      "trades_per_year": 44.04,
+      "years": 8.51,
+      "exit_reasons": {
+        "Death Cross Warning": 73,
+        "Rotated Out": 194,
+        "Time Stop": 84,
+        "Death Cross": 11,
+        "Trailing Stop": 2,
+        "Take Profit": 11
+      }
+    },
+    {
+      "config": "ref_full",
+      "start": "2018-01-01",
+      "end": "2026-07-08",
+      "cagr_pct": 22.69,
+      "alpha_pct": 254.42,
+      "sharpe_ratio": 1.0,
+      "max_drawdown_pct": 35.08,
+      "win_rate": 32.4,
+      "profit_factor": 1.82,
+      "total_trades": 580,
+      "total_return_pct": 470.32,
+      "trades_per_year": 68.12,
+      "years": 8.51,
+      "exit_reasons": {
+        "Death Cross Warning": 101,
+        "Rotated Out": 283,
+        "Time Stop": 146,
+        "Death Cross": 25,
+        "Take Profit": 22,
+        "Trailing Stop": 3
+      }
+    },
+    {
+      "config": "ref_equal",
+      "start": "2019-01-02",
+      "end": "2026-07-08",
+      "cagr_pct": 21.09,
+      "alpha_pct": 88.02,
+      "sharpe_ratio": 1.05,
+      "max_drawdown_pct": 28.21,
+      "win_rate": 31.2,
+      "profit_factor": 1.73,
+      "total_trades": 327,
+      "total_return_pct": 321.08,
+      "trades_per_year": 43.53,
+      "years": 7.51,
+      "exit_reasons": {
+        "Rotated Out": 169,
+        "Time Stop": 75,
+        "Death Cross Warning": 61,
+        "Trailing Stop": 2,
+        "Take Profit": 11,
+        "Death Cross": 9
+      }
+    },
+    {
+      "config": "ref_full",
+      "start": "2019-01-02",
+      "end": "2026-07-08",
+      "cagr_pct": 28.46,
+      "alpha_pct": 323.42,
+      "sharpe_ratio": 1.17,
+      "max_drawdown_pct": 35.77,
+      "win_rate": 31.8,
+      "profit_factor": 1.82,
+      "total_trades": 525,
+      "total_return_pct": 556.48,
+      "trades_per_year": 69.88,
+      "years": 7.51,
+      "exit_reasons": {
+        "Rotated Out": 263,
+        "Take Profit": 28,
+        "Time Stop": 120,
+        "Death Cross Warning": 90,
+        "Death Cross": 22,
+        "Trailing Stop": 2
+      }
+    },
+    {
+      "config": "ref_equal",
+      "start": "2020-01-01",
+      "end": "2026-07-08",
+      "cagr_pct": 22.35,
+      "alpha_pct": 120.54,
+      "sharpe_ratio": 1.06,
+      "max_drawdown_pct": 30.96,
+      "win_rate": 31.2,
+      "profit_factor": 1.73,
+      "total_trades": 292,
+      "total_return_pct": 272.26,
+      "trades_per_year": 44.81,
+      "years": 6.52,
+      "exit_reasons": {
+        "Death Cross Warning": 59,
+        "Death Cross": 11,
+        "Rotated Out": 146,
+        "Time Stop": 64,
+        "Trailing Stop": 1,
+        "Take Profit": 11
+      }
+    },
+    {
+      "config": "ref_full",
+      "start": "2020-01-01",
+      "end": "2026-07-08",
+      "cagr_pct": 21.66,
+      "alpha_pct": 107.08,
+      "sharpe_ratio": 0.97,
+      "max_drawdown_pct": 36.82,
+      "win_rate": 32.4,
+      "profit_factor": 1.5,
+      "total_trades": 457,
+      "total_return_pct": 258.79,
+      "trades_per_year": 70.13,
+      "years": 6.52,
+      "exit_reasons": {
+        "Death Cross Warning": 84,
+        "Death Cross": 26,
+        "Rotated Out": 221,
+        "Time Stop": 106,
+        "Take Profit": 20
+      }
+    },
+    {
+      "config": "ref_equal",
+      "start": "2021-01-04",
+      "end": "2026-07-08",
+      "cagr_pct": 20.99,
+      "alpha_pct": 67.8,
+      "sharpe_ratio": 1.1,
+      "max_drawdown_pct": 27.65,
+      "win_rate": 28.1,
+      "profit_factor": 1.71,
+      "total_trades": 253,
+      "total_return_pct": 185.47,
+      "trades_per_year": 45.95,
+      "years": 5.51,
+      "exit_reasons": {
+        "Rotated Out": 133,
+        "Take Profit": 8,
+        "Death Cross Warning": 50,
+        "Time Stop": 52,
+        "Death Cross": 10
+      }
+    },
+    {
+      "config": "ref_full",
+      "start": "2021-01-04",
+      "end": "2026-07-08",
+      "cagr_pct": 14.04,
+      "alpha_pct": -11.52,
+      "sharpe_ratio": 0.71,
+      "max_drawdown_pct": 37.0,
+      "win_rate": 26.5,
+      "profit_factor": 1.37,
+      "total_trades": 419,
+      "total_return_pct": 106.15,
+      "trades_per_year": 76.1,
+      "years": 5.51,
+      "exit_reasons": {
+        "Rotated Out": 224,
+        "Take Profit": 12,
+        "Time Stop": 90,
+        "Death Cross Warning": 72,
+        "Death Cross": 21
+      }
+    },
+    {
+      "config": "ref_equal",
+      "start": "2022-01-01",
+      "end": "2026-07-08",
+      "cagr_pct": 11.8,
+      "alpha_pct": -0.35,
+      "sharpe_ratio": 0.67,
+      "max_drawdown_pct": 27.91,
+      "win_rate": 28.4,
+      "profit_factor": 1.41,
+      "total_trades": 211,
+      "total_return_pct": 65.48,
+      "trades_per_year": 46.74,
+      "years": 4.51,
+      "exit_reasons": {
+        "Rotated Out": 103,
+        "Death Cross Warning": 48,
+        "Death Cross": 10,
+        "Time Stop": 45,
+        "Take Profit": 5
+      }
+    },
+    {
+      "config": "ref_full",
+      "start": "2022-01-01",
+      "end": "2026-07-08",
+      "cagr_pct": 16.1,
+      "alpha_pct": 30.36,
+      "sharpe_ratio": 0.78,
+      "max_drawdown_pct": 25.34,
+      "win_rate": 26.8,
+      "profit_factor": 1.45,
+      "total_trades": 332,
+      "total_return_pct": 96.19,
+      "trades_per_year": 73.54,
+      "years": 4.51,
+      "exit_reasons": {
+        "Rotated Out": 177,
+        "Death Cross Warning": 55,
+        "Death Cross": 19,
+        "Take Profit": 9,
+        "Time Stop": 72
+      }
+    },
+    {
+      "config": "ref_equal",
+      "start": "2023-01-03",
+      "end": "2026-07-08",
+      "cagr_pct": 19.4,
+      "alpha_pct": -18.4,
+      "sharpe_ratio": 1.0,
+      "max_drawdown_pct": 27.66,
+      "win_rate": 29.0,
+      "profit_factor": 1.69,
+      "total_trades": 155,
+      "total_return_pct": 86.3,
+      "trades_per_year": 44.16,
+      "years": 3.51,
+      "exit_reasons": {
+        "Death Cross": 4,
+        "Rotated Out": 82,
+        "Time Stop": 35,
+        "Death Cross Warning": 30,
+        "Take Profit": 4
+      }
+    },
+    {
+      "config": "ref_full",
+      "start": "2023-01-03",
+      "end": "2026-07-08",
+      "cagr_pct": 14.78,
+      "alpha_pct": -42.5,
+      "sharpe_ratio": 0.74,
+      "max_drawdown_pct": 37.06,
+      "win_rate": 28.9,
+      "profit_factor": 1.34,
+      "total_trades": 263,
+      "total_return_pct": 62.21,
+      "trades_per_year": 74.93,
+      "years": 3.51,
+      "exit_reasons": {
+        "Death Cross Warning": 48,
+        "Death Cross": 11,
+        "Rotated Out": 140,
+        "Time Stop": 56,
+        "Take Profit": 8
+      }
+    }
+  ],
+  "medians": {
+    "ref_equal": {
+      "cagr_pct": {
+        "median": 20.195,
+        "min": 11.8,
+        "max": 22.35,
+        "n": 6
+      },
+      "alpha_pct": {
+        "median": 60.58,
+        "min": -18.4,
+        "max": 120.54,
+        "n": 6
+      },
+      "sharpe_ratio": {
+        "median": 1.025,
+        "min": 0.67,
+        "max": 1.1,
+        "n": 6
+      },
+      "max_drawdown_pct": {
+        "median": 27.79,
+        "min": 27.65,
+        "max": 30.96,
+        "n": 6
+      },
+      "win_rate": {
+        "median": 29.7,
+        "min": 28.1,
+        "max": 31.2,
+        "n": 6
+      },
+      "profit_factor": {
+        "median": 1.7,
+        "min": 1.41,
+        "max": 1.73,
+        "n": 6
+      },
+      "total_trades": {
+        "median": 272.5,
+        "min": 155.0,
+        "max": 375.0,
+        "n": 6
+      },
+      "total_return_pct": {
+        "median": 227.37,
+        "min": 65.48,
+        "max": 321.08,
+        "n": 6
+      },
+      "trades_per_year": {
+        "median": 44.485,
+        "min": 43.53,
+        "max": 46.74,
+        "n": 6
+      }
+    },
+    "ref_full": {
+      "cagr_pct": {
+        "median": 18.88,
+        "min": 14.04,
+        "max": 28.46,
+        "n": 6
+      },
+      "alpha_pct": {
+        "median": 68.72,
+        "min": -42.5,
+        "max": 323.42,
+        "n": 6
+      },
+      "sharpe_ratio": {
+        "median": 0.875,
+        "min": 0.71,
+        "max": 1.17,
+        "n": 6
+      },
+      "max_drawdown_pct": {
+        "median": 36.295,
+        "min": 25.34,
+        "max": 37.06,
+        "n": 6
+      },
+      "win_rate": {
+        "median": 30.35,
+        "min": 26.5,
+        "max": 32.4,
+        "n": 6
+      },
+      "profit_factor": {
+        "median": 1.475,
+        "min": 1.34,
+        "max": 1.82,
+        "n": 6
+      },
+      "total_trades": {
+        "median": 438.0,
+        "min": 263.0,
+        "max": 580.0,
+        "n": 6
+      },
+      "total_return_pct": {
+        "median": 182.47,
+        "min": 62.21,
+        "max": 556.48,
+        "n": 6
+      },
+      "trades_per_year": {
+        "median": 71.835,
+        "min": 68.12,
+        "max": 76.1,
+        "n": 6
+      }
+    }
+  }
+}

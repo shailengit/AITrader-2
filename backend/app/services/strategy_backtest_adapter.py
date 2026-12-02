@@ -30,7 +30,14 @@ from sqlalchemy import text
 from app.db.database import engine as db_engine
 from app.services.exit_gate.context import apply_exit_gate
 from app.services.exit_gate.types import ExitGate, GateStats
-from app.services.strategy_base import Strategy, Signal, ExitCheck, RotationConfig
+from app.services.strategy_base import (
+    Strategy,
+    Signal,
+    ExitCheck,
+    RotationConfig,
+    signal_lookup_index,
+    validate_timing_config,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +126,35 @@ def read_date_range(
     if limit is not None:
         sql += f" LIMIT {int(limit)}"
     return pd.read_sql(text(sql), conn, params={"as_of": as_of, "end": end})
+
+
+def entry_weights(
+    scores: List[float],
+    method: str = "linear",
+    *,
+    slots: Optional[int] = None,
+) -> List[float]:
+    """Fraction of portfolio value to allocate to each new entry.
+
+    "linear" and "score_squared" weight by score across the entries bought
+    today -- the historical behaviour. "equal" gives every entry 1/slots of the
+    portfolio, so buying one name into three slots uses one slot and leaves the
+    rest in cash. That is how the live runner already allocates via
+    `sizing_pcts`; before this, equal sizing was impossible to backtest.
+    """
+    n = len(scores)
+    if n == 0:
+        return []
+    if method == "equal":
+        k = int(slots if slots is not None else n)
+        if k <= 0:
+            return [0.0] * n
+        return [1.0 / k] * n
+    power = 2 if method == "score_squared" else 1
+    total = sum(s ** power for s in scores if s > 0)
+    if total <= 0:
+        return [0.0] * n
+    return [(s ** power) / total for s in scores]
 
 
 def trade_cost(notional: float, cost_bps: float) -> float:
@@ -210,6 +246,7 @@ class StrategyBacktestAdapter:
         as_of, end = validate_date_range(as_of, end)
 
         cfg = self.strategy.get_rotation_config()
+        validate_timing_config(cfg)
         cfg_max_holdings = max_holdings or self.strategy.max_holdings
 
         # ── 1. Build trading calendar from SPY ──────────────────────────
@@ -378,8 +415,13 @@ class StrategyBacktestAdapter:
             # a pure function of the date -- precomputed lookup or a cached
             # get_signals call -- so reordering changes no simulation state.
             signals: List[Signal] = []
-            if precomputed_signals is not None:
-                signals = precomputed_signals.get(current_date, [])
+            lookup_idx = signal_lookup_index(all_dates, sim_idx, cfg)
+            signal_date = all_dates[lookup_idx] if lookup_idx is not None else None
+            if signal_date is None:
+                # Warm-up or evaluation gate: act on nothing today.
+                signals = []
+            elif precomputed_signals is not None:
+                signals = precomputed_signals.get(signal_date, [])
             else:
                 use_cache = (
                     self._last_signal_date is not None
@@ -388,17 +430,17 @@ class StrategyBacktestAdapter:
                 )
                 if use_cache:
                     last_dt = pd.Timestamp(self._last_signal_date)
-                    cur_dt = pd.Timestamp(current_date)
+                    cur_dt = pd.Timestamp(signal_date)
                     if (cur_dt - last_dt).days <= 7:
                         signals = self._signals_cache.get(self._last_signal_date, [])
                 if not use_cache or not signals:
                     try:
-                        signals = self.strategy.get_signals(current_date, db_engine)
-                        self._signals_cache[current_date] = signals
+                        signals = self.strategy.get_signals(signal_date, db_engine)
+                        self._signals_cache[signal_date] = signals
                         if signals:
-                            self._last_signal_date = current_date
+                            self._last_signal_date = signal_date
                     except Exception as e:
-                        logger.warning("get_signals failed for %s: %s", current_date, e)
+                        logger.warning("get_signals failed for %s: %s", signal_date, e)
 
             # ── 3b. Check exits (in strategy's priority order) ──────────
             to_remove: List[str] = []
@@ -672,13 +714,15 @@ class StrategyBacktestAdapter:
                 new_entries = [c for c in top_n if c["ticker"] not in holdings][:slots_available]
 
                 if new_entries:
-                    if cfg.sizing_method == "score_squared":
-                        total_score = sum(c["score"] ** 2 for c in new_entries if c["score"] > 0)
-                    else:
-                        total_score = sum(c["score"] for c in new_entries if c["score"] > 0)
-
-                    if total_score > 0:
-                        for c in new_entries:
+                    weights = entry_weights(
+                        [c["score"] for c in new_entries],
+                        cfg.sizing_method,
+                        slots=cfg_max_holdings,
+                    )
+                    if any(weights):
+                        for c, weight in zip(new_entries, weights):
+                            if weight <= 0:
+                                continue
                             # Realistic entry: the signal is generated on the
                             # current (signal) day's CLOSE, but a real account
                             # fills at the NEXT trading day's OPEN. `get_next_open`
@@ -690,11 +734,6 @@ class StrategyBacktestAdapter:
                                 price = next_open
                             if price <= 0:
                                 continue
-
-                            if cfg.sizing_method == "score_squared":
-                                weight = (c["score"] ** 2) / total_score
-                            else:
-                                weight = c["score"] / total_score
 
                             target_value = portfolio_value * weight * exposure
                             shares = int(target_value / price)

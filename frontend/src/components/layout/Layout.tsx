@@ -2,7 +2,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import {
   ArrowLeft, BookOpen, LayoutGrid, PieChart, Filter, Braces, CalendarDays,
-  Activity, MessageSquare, FlaskConical, Lightbulb, Terminal,
+  Activity, MessageSquare, FlaskConical, Lightbulb, Terminal, Timer, Gauge, BrainCircuit,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TerminalHost } from "../terminal/TerminalHost";
@@ -18,6 +18,11 @@ const pageTitles: Record<string, string> = {
   "/strategy-lab": "AI Strategy Builder",
   "/terminal": "AI Terminal",
   "/hypotheses": "Hypothesis Backlog",
+  "/intel": "Research Desk",
+  "/intraday": "Intraday Desk",
+  "/posture": "Market Posture",
+  "/desk": "Analyst Desk",
+  "/forecast": "Forecast",
 };
 
 const REFERRER_KEY = "tc_last_app_referrer";
@@ -59,6 +64,8 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/",            label: "Overview",          icon: LayoutGrid,     match: "/" },
       { to: "/sectors",     label: "Sector Rotation",   icon: PieChart,       match: "/sectors" },
       { to: "/screener/build", label: "AI Screener",    icon: Filter,         match: "/screener" },
+      { to: "/intraday",    label: "Intraday Desk",     icon: Timer,          match: "/intraday" },
+      { to: "/posture",     label: "Market Posture",    icon: Gauge,          match: "/posture" },
       { to: "/quantgen/build", label: "QuantGen",       icon: Braces,         match: "/quantgen" },
       { to: "/earnings",    label: "Earnings Calendar", icon: CalendarDays,   match: "/earnings" },
     ],
@@ -66,6 +73,9 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: "Intelligence",
     items: [
+      { to: "/intel",       label: "Research Desk",     icon: BookOpen,       match: "/intel" },
+      { to: "/desk",        label: "Analyst Desk",      icon: BrainCircuit,   match: "/desk" },
+      { to: "/forecast",    label: "Forecast",          icon: Activity,       match: "/forecast" },
       { to: "/markov",      label: "Markov Trader",     icon: Activity,       match: "/markov" },
       { to: "/coach",       label: "Trade Coach",       icon: MessageSquare,  match: "/coach" },
       { to: "/strategy-lab",label: "Strategy Lab",      icon: FlaskConical,   match: "/strategy-lab" },

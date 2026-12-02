@@ -16,6 +16,11 @@ import CoachTrades from './pages/Coach/trades'
 import StrategyLabPage from './pages/StrategyLab'
 import TerminalPage from './pages/Terminal'
 import Hypotheses from './pages/Hypotheses'
+import Intel from './pages/Intel'
+import Intraday from './pages/Intraday'
+import Posture from './pages/Posture'
+import Desk from './pages/Desk'
+import Forecast from './pages/Forecast'
 
 function App() {
   return (
@@ -92,6 +97,11 @@ function App() {
               </ErrorBoundary>
             } />
             <Route path="hypotheses" element={<ErrorBoundary><Hypotheses /></ErrorBoundary>} />
+            <Route path="intel" element={<ErrorBoundary><Intel /></ErrorBoundary>} />
+            <Route path="intraday" element={<ErrorBoundary><Intraday /></ErrorBoundary>} />
+            <Route path="posture" element={<ErrorBoundary><Posture /></ErrorBoundary>} />
+            <Route path="desk" element={<ErrorBoundary><Desk /></ErrorBoundary>} />
+            <Route path="forecast" element={<ErrorBoundary><Forecast /></ErrorBoundary>} />
           </Route>
         </Routes>
       </BrowserRouter>

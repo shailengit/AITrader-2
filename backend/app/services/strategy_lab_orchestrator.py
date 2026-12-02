@@ -568,23 +568,16 @@ def _run_code_text(
 def _send_alert_message(text: str) -> None:
     """Push an alert to the user's WhatsApp self-chat (fail-isolated).
 
-    Uses `hermes send` (the established delivery path for the trading stack —
-    the same CLI the daily Alpaca portfolio report uses). Never raises: a
-    notification failure must not break a batch or the watchdog.
+    Delegates to the shared notification service, which owns the `hermes send`
+    delivery path and records the event. Never raises: a notification failure
+    must not break a batch or the watchdog.
     """
-    import shutil
-    import subprocess
-
-    target = os.getenv("STRATEGY_LAB_ALERT_TARGET", "whatsapp:197255030173941@lid")
-    exe = shutil.which("hermes") or "/Users/shailendrakaushik/.local/bin/hermes"
     try:
-        proc = subprocess.run(
-            [exe, "send", "--to", target, text],
-            capture_output=True, text=True, timeout=30,
-        )
-        logger.info("Sent strategy-lab alert via %s (rc=%s)", exe, proc.returncode)
+        from app.services.notify import notify
+
+        notify(category="strategy_lab", text=text)
     except Exception as e:
-        logger.exception("Failed to send strategy-lab alert: %s", e)
+        logger.warning("Failed to send strategy-lab alert: %s", e)
 
 
 def _mark_batch_done(batch: ExperimentBatch) -> None:

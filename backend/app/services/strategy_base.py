@@ -6,6 +6,7 @@ The runner handles all execution, risk management, and Alpaca integration.
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from datetime import date
 from typing import List, Dict, Any, Optional
 from sqlalchemy import Engine, text
 
@@ -56,6 +57,9 @@ class RotationConfig:
     rotation_hold_rank: int = 0              # Buy/hold spread: keep a holding while it ranks within this many candidates (0 = use max_holdings, no spread)
     bear_exposure: float = 1.0              # Position size multiplier in bear market (1.0 = no reduction)
     cost_bps: float = 0.0                   # Transaction cost per side, in basis points of filled notional (0 = costless fills, original behaviour)
+    warmup_bars: int = 0                    # Skip entries for this many trading days from as_of
+    evaluation_start_date: str = ""         # ISO date; no entries before it ("" = no gate)
+    intentional_signal_delay_bars: int = 0  # Declared lag between signal date and the day it is acted on
     exit_priority: List[str] = field(       # Order of exit checks
         default_factory=lambda: [
             "strategy_exit",     # should_exit() — death cross, etc.
@@ -64,6 +68,37 @@ class RotationConfig:
             "time_stop",         # hold_days >= time_stop_days
         ]
     )
+
+
+def validate_timing_config(cfg: RotationConfig) -> None:
+    """Fail closed on an undeclared or malformed timing contract."""
+    if cfg.warmup_bars < 0:
+        raise ValueError("warmup_bars must be >= 0")
+    if cfg.intentional_signal_delay_bars < 0:
+        raise ValueError("intentional_signal_delay_bars must be >= 0")
+    if cfg.evaluation_start_date:
+        try:
+            date.fromisoformat(cfg.evaluation_start_date)
+        except ValueError as exc:
+            raise ValueError(
+                "evaluation_start_date must be an ISO date (YYYY-MM-DD)"
+            ) from exc
+
+
+def signal_lookup_index(
+    all_dates: List[str], sim_idx: int, cfg: RotationConfig
+) -> Optional[int]:
+    """Index of the date whose signals may be acted on at ``all_dates[sim_idx]``.
+
+    Returns ``None`` when warm-up or the evaluation gate blocks entries, and a
+    negative value when a declared delay reaches before the simulation start.
+    """
+    if sim_idx < cfg.warmup_bars:
+        return None
+    if cfg.evaluation_start_date and all_dates[sim_idx] < cfg.evaluation_start_date:
+        return None
+    lookup = sim_idx - cfg.intentional_signal_delay_bars
+    return lookup if lookup >= 0 else None
 
 
 class Strategy(ABC):

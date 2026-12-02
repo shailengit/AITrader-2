@@ -114,6 +114,7 @@ async def startup_event():
 # Import routers
 from app.routers import sectors, screener, quantgen, health, earnings, markov, coach, strategy_lab, terminal
 from app.routers import hypotheses, coach_strategy, alpaca, brain
+from app.routers import calendar, notify, intel, intraday, posture, packs, desk, forecast
 
 # Include routers. Health stays open (harmless, needed by load checks).
 # Everything else requires the API token. The terminal router is protected
@@ -132,6 +133,14 @@ app.include_router(terminal.router, prefix="/api", tags=["Terminal"])
 app.include_router(hypotheses.router, prefix="/api", tags=["Hypotheses"], dependencies=_AUTH)
 app.include_router(alpaca.router, prefix="/api", tags=["Alpaca"], dependencies=_AUTH)
 app.include_router(brain.router, prefix="/api", tags=["Trading Brain"], dependencies=_AUTH)
+app.include_router(calendar.router, prefix="/api", tags=["Calendar"], dependencies=_AUTH)
+app.include_router(notify.router, prefix="/api", tags=["Notify"], dependencies=_AUTH)
+app.include_router(intel.router, prefix="/api", tags=["Research Desk"], dependencies=_AUTH)
+app.include_router(intraday.router, prefix="/api", tags=["Intraday Desk"], dependencies=_AUTH)
+app.include_router(posture.router, prefix="/api", tags=["Market Posture"], dependencies=_AUTH)
+app.include_router(packs.router, prefix="/api", tags=["Screener Packs"], dependencies=_AUTH)
+app.include_router(desk.router, prefix="/api", tags=["Analyst Desk"], dependencies=_AUTH)
+app.include_router(forecast.router, prefix="/api", tags=["Forecast"], dependencies=_AUTH)
 
 
 # Root endpoint (requires the API token; leaks no internal details)
