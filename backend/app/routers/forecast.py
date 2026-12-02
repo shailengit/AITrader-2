@@ -8,7 +8,12 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.services.forecaster.service import models_info, run_forecast
+from app.services.forecaster.service import (
+    accuracy_summary,
+    models_info,
+    recent_outcomes,
+    run_forecast,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -117,3 +122,15 @@ def run_detail(run_id: str) -> dict:
     except Exception as exc:
         logger.warning("forecast detail failed: %s", exc)
         raise HTTPException(status_code=503, detail="forecast store unavailable") from exc
+
+
+@router.get("/accuracy")
+def accuracy(
+    experiment: Optional[str] = None,
+    horizon: Optional[int] = None,
+    limit: int = 50,
+) -> dict:
+    return {
+        "summary": accuracy_summary(experiment=experiment, horizon=horizon),
+        "recent": recent_outcomes(experiment=experiment, horizon=horizon, limit=limit),
+    }

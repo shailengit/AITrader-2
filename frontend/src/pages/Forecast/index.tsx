@@ -39,6 +39,32 @@ interface ModelInfo {
   reason?: string;
 }
 
+interface AccuracyStats {
+  n: number;
+  hit_rate: number;
+  coverage: number;
+  inside_band_rate: number;
+  mae_pct: number;
+}
+
+interface OutcomeRow {
+  ticker: string;
+  as_of_date: string;
+  model: string;
+  horizon: number;
+  seed: number | null;
+  direction_hit: boolean | null;
+  mae_pct: number | null;
+  inside_band: boolean | null;
+  band_coverage: number | null;
+  realized_return: number | null;
+}
+
+interface AccuracyResponse {
+  summary: Record<string, AccuracyStats>;
+  recent: OutcomeRow[];
+}
+
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -49,14 +75,22 @@ export default function Forecast() {
   const [horizon, setHorizon] = useState(20);
   const [model, setModel] = useState('naive');
   const [models, setModels] = useState<ModelInfo[]>([]);
+  const [accuracy, setAccuracy] = useState<AccuracyResponse | null>(null);
   const [result, setResult] = useState<ForecastResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const loadAccuracy = () => {
+    request<AccuracyResponse>('/forecast/accuracy', { query: { limit: 20 } })
+      .then(setAccuracy)
+      .catch(() => setAccuracy(null));
+  };
 
   useEffect(() => {
     request<{ models: ModelInfo[] }>('/forecast/models')
       .then((res) => setModels(res.models))
       .catch(() => setModels([]));
+    loadAccuracy();
   }, []);
 
   const kronosAvailable = models.some((m) => m.name.startsWith('kronos') && m.available);
@@ -202,6 +236,63 @@ export default function Forecast() {
           </Card>
         </>
       )}
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 40 }}>
+        <h2 style={{ fontSize: 20, fontWeight: 600 }}>Accuracy</h2>
+        <Button size="sm" variant="secondary" onClick={loadAccuracy}>Refresh</Button>
+      </div>
+      <Card style={{ padding: 20, marginTop: 12 }}>
+        {!accuracy || Object.keys(accuracy.summary).length === 0 ? (
+          <div style={{ color: 'var(--muted)', fontSize: 14 }}>
+            No evaluated forecasts yet. Run{' '}
+            <code style={{ background: 'var(--surface-overlay)', padding: '2px 6px', borderRadius: 4 }}>
+              scripts/forecast_validate.py
+            </code>{' '}
+            to score models against realized prices; results appear here.
+          </div>
+        ) : (
+          <>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+              <thead>
+                <tr style={{ color: 'var(--muted)', textAlign: 'left' }}>
+                  <th style={{ padding: '6px 4px' }}>Model</th>
+                  <th style={{ padding: '6px 4px' }}>n</th>
+                  <th style={{ padding: '6px 4px' }}>Direction hit</th>
+                  <th style={{ padding: '6px 4px' }}>Band coverage</th>
+                  <th style={{ padding: '6px 4px' }}>Final in band</th>
+                  <th style={{ padding: '6px 4px' }}>Median error</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(accuracy.summary)
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([modelName, stats]) => (
+                    <tr key={modelName} style={{ borderTop: '1px solid var(--border)' }}>
+                      <td style={{ padding: '6px 4px', fontWeight: 600 }}>{modelName}</td>
+                      <td style={{ padding: '6px 4px' }}>{stats.n}</td>
+                      <td style={{ padding: '6px 4px', fontFamily: 'var(--font-mono, monospace)' }}>
+                        {(stats.hit_rate * 100).toFixed(1)}%
+                      </td>
+                      <td style={{ padding: '6px 4px', fontFamily: 'var(--font-mono, monospace)' }}>
+                        {(stats.coverage * 100).toFixed(1)}%
+                      </td>
+                      <td style={{ padding: '6px 4px', fontFamily: 'var(--font-mono, monospace)' }}>
+                        {(stats.inside_band_rate * 100).toFixed(1)}%
+                      </td>
+                      <td style={{ padding: '6px 4px', fontFamily: 'var(--font-mono, monospace)' }}>
+                        {(stats.mae_pct * 100).toFixed(2)}%
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+            <div style={{ color: 'var(--subtle)', fontSize: 12, marginTop: 10 }}>
+              A 90% band should cover about 90% of realized paths; a direction hit rate near 50%
+              means no edge. Treat small n as noise.
+            </div>
+          </>
+        )}
+      </Card>
     </div>
   );
 }

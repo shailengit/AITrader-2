@@ -157,3 +157,95 @@ def models_info() -> list:
             "reason": reason,
         },
     ]
+
+
+def _latest_experiment() -> Optional[str]:
+    try:
+        from sqlalchemy import text
+
+        from app.db.database import engine
+
+        with engine.connect() as conn:
+            row = conn.execute(
+                text(
+                    "SELECT experiment FROM forecast_outcome "
+                    "WHERE experiment IS NOT NULL ORDER BY evaluated_at DESC LIMIT 1"
+                )
+            ).first()
+        return row[0] if row else None
+    except Exception:
+        return None
+
+
+def accuracy_summary(
+    *,
+    experiment: Optional[str] = None,
+    horizon: Optional[int] = None,
+    model: Optional[str] = None,
+) -> dict:
+    """Aggregate realized outcomes for the forecast accuracy panel."""
+    from app.services.forecaster.evaluate import summarize_outcomes
+
+    try:
+        from sqlalchemy import text
+
+        from app.db.database import engine
+
+        experiment = experiment or _latest_experiment()
+        clauses = ["direction_hit IS NOT NULL"]
+        params: dict = {}
+        if experiment:
+            clauses.append("experiment = :experiment")
+            params["experiment"] = experiment
+        if horizon:
+            clauses.append("horizon = :horizon")
+            params["horizon"] = horizon
+        if model:
+            clauses.append("model = :model")
+            params["model"] = model
+        where = " AND ".join(clauses)
+        with engine.connect() as conn:
+            rows = conn.execute(
+                text(
+                    "SELECT model, direction_hit, band_coverage, mae_pct, inside_band "
+                    f"FROM forecast_outcome WHERE {where}"
+                ),
+                params,
+            ).mappings().all()
+        return summarize_outcomes([dict(row) for row in rows])
+    except Exception as exc:
+        logger.warning("forecast accuracy read failed: %s", exc)
+        return {}
+
+
+def recent_outcomes(
+    *, experiment: Optional[str] = None, horizon: Optional[int] = None, limit: int = 50
+) -> list:
+    try:
+        from sqlalchemy import text
+
+        from app.db.database import engine
+
+        experiment = experiment or _latest_experiment()
+        clauses = []
+        params: dict = {"limit": max(1, min(limit, 500))}
+        if experiment:
+            clauses.append("experiment = :experiment")
+            params["experiment"] = experiment
+        if horizon:
+            clauses.append("horizon = :horizon")
+            params["horizon"] = horizon
+        where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+        with engine.connect() as conn:
+            rows = conn.execute(
+                text(
+                    "SELECT ticker, as_of_date::text, model, horizon, seed, direction_hit, "
+                    "mae_pct, inside_band, band_coverage, realized_return, evaluated_at "
+                    f"FROM forecast_outcome {where} ORDER BY evaluated_at DESC LIMIT :limit"
+                ),
+                params,
+            ).mappings().all()
+        return [dict(row) for row in rows]
+    except Exception as exc:
+        logger.warning("forecast outcomes read failed: %s", exc)
+        return []

@@ -77,3 +77,18 @@ def test_health_reports_naive_is_available(auth):
 def test_forecast_requires_auth(monkeypatch):
     monkeypatch.setenv("API_AUTH_TOKEN", "test-token")
     assert client.post("/api/forecast/run", json={"ticker": "AAPL"}).status_code == 401
+
+
+def test_accuracy_returns_the_summary_and_recent_rows(auth, monkeypatch):
+    monkeypatch.setattr(
+        forecast_router,
+        "accuracy_summary",
+        lambda **kwargs: {"kronos-small": {"n": 2, "hit_rate": 0.5, "coverage": 0.7}},
+    )
+    monkeypatch.setattr(
+        forecast_router, "recent_outcomes", lambda **kwargs: [{"ticker": "AAPL"}]
+    )
+    r = client.get("/api/forecast/accuracy", headers=auth)
+    assert r.status_code == 200
+    assert r.json()["summary"]["kronos-small"]["n"] == 2
+    assert r.json()["recent"][0]["ticker"] == "AAPL"

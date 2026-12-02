@@ -76,6 +76,22 @@ CREATE TABLE IF NOT EXISTS forecast_outcome (
   direction_hit   BOOLEAN,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS experiment TEXT;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS model TEXT;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS horizon INT;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS seed INT;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS ticker TEXT;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS as_of_date DATE;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS last_close NUMERIC;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS forecast_median NUMERIC;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS forecast_direction_prob REAL;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS realized_return NUMERIC;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS mae_pct NUMERIC;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS inside_band BOOLEAN;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS band_coverage REAL;
+ALTER TABLE forecast_outcome ADD COLUMN IF NOT EXISTS evaluated_at TIMESTAMPTZ DEFAULT now();
+CREATE INDEX IF NOT EXISTS idx_forecast_outcome_exp ON forecast_outcome(experiment, model, horizon);
 """
 
 
