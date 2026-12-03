@@ -8,11 +8,21 @@ pipeline candidate.
 from __future__ import annotations
 
 import logging
+import math
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import Engine, text
 
 logger = logging.getLogger(__name__)
+
+
+def _number(value: Any) -> Optional[float]:
+    """A finite float or None. NaN/inf are not measurements; store SQL NULL."""
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return None
+    return out if math.isfinite(out) else None
 
 _INSERT = text(
     """
@@ -33,10 +43,10 @@ def residual_rows(result: Dict[str, Any]) -> List[dict]:
     return [
         {
             "factor": factor,
-            "beta": beta,
-            "tstat": tstats.get(factor),
+            "beta": _number(beta),
+            "tstat": _number(tstats.get(factor)),
             "hac_lag": lag,
-            "r2": r2,
+            "r2": _number(r2),
         }
         for factor, beta in betas.items()
     ]

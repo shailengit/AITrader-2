@@ -9,6 +9,7 @@ import logging
 from typing import Dict
 
 import pandas as pd
+import statsmodels.api as sm
 
 logger = logging.getLogger(__name__)
 
@@ -31,8 +32,6 @@ def residual_edge(
         return {"error": "insufficient overlapping observations"}
 
     try:
-        import statsmodels.api as sm
-
         X = sm.add_constant(data[list(factors.columns)].astype(float))
         model = sm.OLS(data["ret"].astype(float), X).fit(
             cov_type="HAC", cov_kwds={"maxlags": int(maxlags)}

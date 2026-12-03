@@ -72,6 +72,20 @@ def test_residual_rows_ignore_an_error_result():
     assert residual_rows({"error": "no factor panel"}) == []
 
 
+def test_non_finite_numbers_are_stored_as_null():
+    """A perfectly collinear factor yields NaN t-stats; NaN is not a measurement."""
+    nan = float("nan")
+    result = {"r2": 1.0, "maxlags": 5, "betas": {"f": 0.5}, "tstats": {"f": nan}}
+    row = residual_rows(result)[0]
+    assert row["tstat"] is None
+
+    ic = ic_rows({"as_of": "2026-11-30", "start": "2025-07-18", "horizon": 5,
+                  "factors": {"f": {"ic_mean": nan, "ic_std": 0.1, "icir": nan, "n": 10}}})
+    assert ic[0]["ic_mean"] is None
+    assert ic[0]["icir"] is None
+    assert ic[0]["ic_std"] == pytest.approx(0.1)
+
+
 def test_run_ic_reports_the_panel_window(monkeypatch):
     from app.services.factors import bench
 

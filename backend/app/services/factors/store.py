@@ -8,11 +8,21 @@ result the caller just waited for.
 from __future__ import annotations
 
 import logging
+import math
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import Engine, text
 
 logger = logging.getLogger(__name__)
+
+
+def _number(value: Any) -> Optional[float]:
+    """A finite float or None. NaN/inf are not measurements; store SQL NULL."""
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return None
+    return out if math.isfinite(out) else None
 
 DEFAULT_UNIVERSE = "sp1500"
 
@@ -43,9 +53,9 @@ def ic_rows(result: Dict[str, Any], universe: str = DEFAULT_UNIVERSE) -> List[di
             "start_date": result.get("start"),
             "end_date": result.get("as_of"),
             "horizon": int(result.get("horizon") or 5),
-            "ic_mean": summary.get("ic_mean"),
-            "ic_std": summary.get("ic_std"),
-            "icir": summary.get("icir"),
+            "ic_mean": _number(summary.get("ic_mean")),
+            "ic_std": _number(summary.get("ic_std")),
+            "icir": _number(summary.get("icir")),
             "n": int(summary.get("n") or 0),
         })
     return rows
