@@ -99,3 +99,6 @@ backend/cache/forecast/
 # Kronos corpus and fine-tuned checkpoints (generated, large)
 backend/data/kronos_corpus/
 backend/data/kronos_finetuned/
+
+# Direction-research panel cache (generated)
+backend/data/direction_panel_*.pkl
