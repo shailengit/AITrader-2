@@ -25,7 +25,10 @@ from app.services.intel.service import IntelService, default_adapters  # noqa: E
 from app.services.intel.store import persist_digest  # noqa: E402
 
 DEFAULT_TOPICS = (
-    "NVDA,MSFT,AAPL,AMZN,GOOGL,META,TSLA,AMD,SPY,AI capex,Federal Reserve"
+    "AAPL,MSFT,NVDA,AMZN,GOOGL,META,TSLA,AMD,NFLX,AVGO,"
+    "JPM,XOM,JNJ,V,MA,COST,HD,PG,UNH,LLY,"
+    "ORCL,CRM,ADBE,KO,PEP,WMT,DIS,CSCO,INTC,BA,"
+    "AI capex,Federal Reserve"
 )
 
 
