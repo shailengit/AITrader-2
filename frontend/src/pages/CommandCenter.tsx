@@ -30,10 +30,45 @@ const NAV_TOOLS = [
   { to: '/hypotheses',     label: 'Hypothesis Backlog', desc: 'Saved setups awaiting tests' },
   { to: '/terminal',       label: 'AI Terminal', desc: 'Claude Code in your browser' },
   { to: '/earnings',       label: 'Earnings Calendar', desc: 'Upcoming reports & EPS' },
+  { to: '/intel',          label: 'Research Desk', desc: 'News fanout, fusion & freshness' },
+  { to: '/intraday',       label: 'Intraday Desk', desc: 'Setups, ORB watch & risk gate' },
+  { to: '/posture',        label: 'Market Posture', desc: 'Breadth, FTD & distribution days' },
+  { to: '/desk',           label: 'Analyst Desk', desc: 'Grounded multi-role research' },
+  { to: '/forecast',       label: 'Forecast', desc: 'Kronos fan charts & naive baseline' },
+  { to: '/factors',        label: 'Factors', desc: 'IC bench over the factor slice' },
+  { to: '/edge',           label: 'Edge Lab', desc: '8-criterion review & residual alpha' },
 ];
 
 interface SectorPerf { ticker: string; name: string; perf_3m: number | null; perf_6m: number | null; }
 interface CoachOverview { empty?: boolean; kpis?: { n_trades?: number; win_rate?: number; total_pnl?: number } }
+
+/** Mirrors `normalize_row` in backend/app/services/markov/posture_service.py. */
+interface PostureSnapshot {
+  as_of: string;
+  breadth_score: number;
+  pct_above_ma20: number;
+  pct_above_ma50: number;
+  pct_above_ma200: number;
+  uptrend_ratio: number;
+  ftd_date: string | null;
+  ftd_status: string;
+  distribution_count: number;
+  distribution_status: string;
+  top_risk: number;
+  top_status: string;
+  universe_size: number;
+}
+
+const RISK_TONE: Record<string, string> = {
+  LOW: 'var(--good)',
+  NORMAL: 'var(--good)',
+  CONFIRMED: 'var(--good)',
+  ELEVATED: 'var(--warn)',
+  CAUTION: 'var(--warn)',
+  HIGH: 'var(--bad)',
+  SEVERE: 'var(--bad)',
+};
+const riskTone = (status: string | undefined) => RISK_TONE[(status ?? '').toUpperCase()] ?? 'var(--muted)';
 
 function fmtMoney(n: number | null | undefined, digits = 0): string {
   if (n == null || !isFinite(n)) return '—';
@@ -50,6 +85,7 @@ export default function CommandCenter() {
   const [equity, setEquity] = useState<EquityCurve | null>(null);
   const [sectorPerf, setSectorPerf] = useState<SectorPerf[]>([]);
   const [coach, setCoach] = useState<CoachOverview | null>(null);
+  const [posture, setPosture] = useState<PostureSnapshot | null>(null);
 
   useEffect(() => {
     fetchRegimes().then(setSectors).catch(() => {});
@@ -57,6 +93,11 @@ export default function CommandCenter() {
     fetchEquityCurve('3M', '1D').then(setEquity).catch(() => {});
     request<SectorPerf[]>('/sectors').then(setSectorPerf).catch(() => {});
     request<CoachOverview>('/coach/metrics/overview').then(setCoach).catch(() => {});
+    // Cached after the first load of the day; computes and stores a snapshot
+    // when none exists yet, so this can take a few seconds to appear.
+    request<{ cached: boolean; posture: PostureSnapshot }>('/posture/today')
+      .then((res) => setPosture(res.posture))
+      .catch(() => {});
   }, []);
 
   const summary = summarizeRegimes(sectors);
@@ -220,6 +261,46 @@ export default function CommandCenter() {
           )}
         </Panel>
       </div>
+
+      {/* Market posture: breadth, distribution days, follow-through */}
+      <Panel
+        title="Market Posture"
+        caption={posture ? `Breadth & risk · as of ${posture.as_of}` : 'Breadth & risk'}
+        style={{ marginTop: 14 }}
+      >
+        {posture == null ? (
+          <Empty>Posture unavailable — it is computed on the first load of the day.</Empty>
+        ) : (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
+              <PostureCell label="Breadth" value={posture.breadth_score.toFixed(0)}
+                           sub="0–100 score" />
+              <PostureCell label="Above MA20" value={`${posture.pct_above_ma20.toFixed(0)}%`}
+                           sub={`MA50 ${posture.pct_above_ma50.toFixed(0)}% · MA200 ${posture.pct_above_ma200.toFixed(0)}%`} />
+              <PostureCell label="Uptrend ratio" value={`${posture.uptrend_ratio.toFixed(0)}%`}
+                           sub={`${posture.universe_size} names`} />
+              <PostureCell label="Distribution" value={posture.distribution_status}
+                           sub={`${posture.distribution_count} day${posture.distribution_count === 1 ? '' : 's'}`}
+                           tone={riskTone(posture.distribution_status)} />
+              <PostureCell label="Top risk" value={`${posture.top_risk.toFixed(0)}`}
+                           sub={posture.top_status} tone={riskTone(posture.top_status)} />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+              <span style={{
+                fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 999,
+                background: 'var(--surface-raised)', color: riskTone(posture.ftd_status),
+                border: '1px solid var(--border)',
+              }}>
+                Follow-through: {posture.ftd_status}
+                {posture.ftd_date ? ` (${posture.ftd_date})` : ''}
+              </span>
+              <Link to="/posture" style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent)' }}>
+                Open posture lab →
+              </Link>
+            </div>
+          </>
+        )}
+      </Panel>
 
       {/* Per-account cards */}
       <div style={{ marginTop: 14 }}>
@@ -457,6 +538,18 @@ function Stat({ label, value }: { label: string; value: string }) {
     <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--surface-raised)', border: '1px solid var(--border)' }}>
       <div style={{ fontSize: 9.5, color: 'var(--subtle)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{label}</div>
       <div style={{ fontSize: 15, fontWeight: 700, marginTop: 3 }}>{value}</div>
+    </div>
+  );
+}
+
+function PostureCell({ label, value, sub, tone }: {
+  label: string; value: string; sub?: string; tone?: string;
+}) {
+  return (
+    <div style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--surface-raised)', border: '1px solid var(--border)' }}>
+      <div style={{ fontSize: 9.5, color: 'var(--subtle)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{label}</div>
+      <div style={{ fontSize: 20, fontWeight: 700, marginTop: 4, color: tone ?? 'var(--foreground)' }}>{value}</div>
+      {sub && <div style={{ fontSize: 10, color: 'var(--subtle)', marginTop: 2 }}>{sub}</div>}
     </div>
   );
 }

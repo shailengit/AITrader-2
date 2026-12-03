@@ -66,7 +66,7 @@ def test_a_residual_regression_returns_alpha(auth):
     returns = [0.001 + 0.001 * ((-1) ** i) for i in range(30)]
     r = client.post(
         "/api/edge/residual",
-        json={"returns": returns, "factors": {"f": factor}},
+        json={"returns": returns, "factors": {"f": factor}, "persist": False},
         headers=auth,
     )
     assert r.status_code == 200
@@ -148,3 +148,43 @@ def test_ic_request_rejects_too_many_tickers(auth):
         headers=auth,
     )
     assert r.status_code == 422
+
+
+def test_ic_results_are_persisted_and_persistence_can_be_disabled(auth, monkeypatch):
+    result = {"as_of": "2026-11-30", "start": "2025-07-18", "horizon": 5,
+              "universe_size": 12, "factors": {"mom_20": {"ic_mean": 0.1, "n": 100}}}
+    monkeypatch.setattr(factors_router, "run_ic", lambda *args, **kwargs: dict(result))
+    calls = []
+    monkeypatch.setattr(
+        factors_router, "persist_ic", lambda payload, **kwargs: calls.append(payload) or {"rows": 1}
+    )
+
+    stored = client.post("/api/factors/ic", json={"as_of": "2026-11-30"}, headers=auth)
+    assert stored.status_code == 200
+    assert stored.json()["persisted"] == {"rows": 1}
+    assert len(calls) == 1
+
+    skipped = client.post(
+        "/api/factors/ic", json={"as_of": "2026-11-30", "persist": False}, headers=auth
+    )
+    assert skipped.status_code == 200
+    assert "persisted" not in skipped.json()
+    assert len(calls) == 1
+
+
+def test_residual_results_are_persisted(auth, monkeypatch):
+    result = {"alpha": 0.001, "alpha_t": 2.0, "r2": 0.2, "n": 30,
+              "maxlags": 5, "betas": {"f": 0.5}, "tstats": {"f": 1.5}}
+    monkeypatch.setattr(factors_router, "residual_edge", lambda *args, **kwargs: dict(result))
+    calls = []
+    monkeypatch.setattr(
+        factors_router, "persist_residual", lambda payload, **kwargs: calls.append(payload) or {"rows": 1}
+    )
+    r = client.post(
+        "/api/edge/residual",
+        json={"returns": [0.01] * 30, "factors": {"f": [0.01] * 30}},
+        headers=auth,
+    )
+    assert r.status_code == 200
+    assert r.json()["persisted"] == {"rows": 1}
+    assert len(calls) == 1

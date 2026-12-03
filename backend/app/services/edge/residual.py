@@ -47,5 +47,6 @@ def residual_edge(
         "r2": float(model.rsquared),
         "n": int(model.nobs),
         "betas": {column: float(model.params[column]) for column in factors.columns},
+        "tstats": {column: float(model.tvalues[column]) for column in factors.columns},
         "maxlags": int(maxlags),
     }

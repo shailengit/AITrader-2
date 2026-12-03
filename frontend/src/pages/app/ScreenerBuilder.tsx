@@ -36,6 +36,7 @@ import ResultsPanel from './ScreenerBuilder/ResultsPanel';
 import BacktestPanel from './ScreenerBuilder/BacktestPanel';
 import CompositeBuilder from './ScreenerBuilder/CompositeBuilder';
 import ScoringPanel, { DEFAULT_BASE_WEIGHT, DEFAULT_SUB_WEIGHTS, DEFAULT_SHOW_ALIGNMENT } from './ScreenerBuilder/ScoringPanel';
+import PacksPanel from './ScreenerBuilder/PacksPanel';
 
 // ── Types ─────────────────────────────────────────────────
 
@@ -1362,6 +1363,9 @@ export default function ScreenerBuilder() {
             setAngleWeight(0);
           }}
         />
+
+        {/* ── Preset screener packs ──────────────────────── */}
+        <PacksPanel />
 
         {/* ── Sort & Config ──────────────────────────────── */}
         <div

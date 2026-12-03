@@ -10,8 +10,10 @@ from pydantic import BaseModel, Field
 
 from app.services.edge.residual import residual_edge
 from app.services.edge.reviewer import CRITERIA, review
+from app.services.edge.store import persist_residual
 from app.services.factors.bench import run_ic
 from app.services.factors.definitions import FACTORS
+from app.services.factors.store import persist_ic
 
 logger = logging.getLogger(__name__)
 
@@ -39,12 +41,16 @@ class IcRequest(BaseModel):
     factor_names: Optional[List[str]] = None
     horizon: int = Field(default=5, ge=1, le=60)
     universe_limit: int = Field(default=100, ge=10, le=500)
+    persist: bool = Field(
+        default=True,
+        description="Write one factor_ic row per factor (failed writes never fail the run).",
+    )
 
 
 @router.post("/factors/ic")
 def factor_ic(request: IcRequest) -> dict:
     try:
-        return run_ic(
+        result = run_ic(
             request.tickers,
             as_of=(request.as_of or date.today()).isoformat(),
             factor_names=request.factor_names,
@@ -53,6 +59,9 @@ def factor_ic(request: IcRequest) -> dict:
         )
     except KeyError as exc:
         raise HTTPException(status_code=422, detail=f"unknown factor: {exc}") from exc
+    if request.persist:
+        result["persisted"] = persist_ic(result)
+    return result
 
 
 @router.get("/edge/criteria")
@@ -90,6 +99,10 @@ class ResidualRequest(BaseModel):
     returns: List[float]
     factors: Dict[str, List[float]]
     maxlags: int = Field(default=5, ge=0, le=50)
+    persist: bool = Field(
+        default=True,
+        description="Write one edge_residual row per factor (failed writes never fail the run).",
+    )
 
 
 @router.post("/edge/residual")
@@ -116,4 +129,6 @@ def edge_residual(request: ResidualRequest) -> dict:
     )
     if result.get("error"):
         raise HTTPException(status_code=422, detail=str(result["error"]))
+    if request.persist:
+        result["persisted"] = persist_residual(result)
     return result

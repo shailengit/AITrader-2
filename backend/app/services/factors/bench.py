@@ -87,6 +87,7 @@ def run_ic(
     max_workers: int = 8,
 ) -> dict:
     as_of = as_of or date.today().isoformat()
+    start = (date.fromisoformat(as_of) - timedelta(days=PANEL_LOOKBACK_DAYS)).isoformat()
     if not tickers:
         from app.services.markov.posture_service import universe
 
@@ -96,7 +97,8 @@ def run_ic(
     limit = max(1, int(universe_limit))
     tickers = _clean_tickers(tickers)[:limit]
     if not tickers:
-        return {"as_of": as_of, "horizon": horizon, "universe_size": 0, "factors": {}}
+        return {"as_of": as_of, "start": start, "horizon": horizon,
+                "universe_size": 0, "factors": {}}
 
     workers = max(1, min(int(max_workers), MAX_WORKERS, len(tickers)))
     frames: Dict[str, pd.DataFrame] = {}
@@ -107,6 +109,7 @@ def run_ic(
 
     return {
         "as_of": as_of,
+        "start": start,
         "horizon": horizon,
         "universe_size": len(frames),
         "factors": ic_from_frames(frames, factor_names, horizon=horizon),
