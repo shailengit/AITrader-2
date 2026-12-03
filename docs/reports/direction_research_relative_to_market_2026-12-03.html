@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>Next-day direction research</title>
+<style>
+body{margin:0;padding:40px;background:#0f1115;color:#e5e7eb;font:14px/1.55 -apple-system,Inter,sans-serif}
+h1{font-size:24px;margin:0 0 4px} .muted{color:#9ca3af}
+table{width:100%;border-collapse:collapse;margin:20px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #23262d}
+th{color:#9ca3af;font-weight:600}
+.note{background:#151820;border:1px solid #23262d;border-radius:8px;padding:14px 16px;margin:16px 0}
+.bad{color:#f87171} .good{color:#34d399}
+</style></head><body>
+<h1>Next-day close direction — walk-forward research</h1>
+<div class="muted">399 tickers · 4003 dates · target <strong>relative_to_market</strong> · pooled out-of-sample
+1,034,342 ticker-days · accuracy target 60%</div>
+<div class="note">Features use only the close on day t. close_to_close: close[t+1] &gt; close[t]. open_to_close: close[t+1] &gt; open[t+1]. relative_to_market: the ticker beats SPY next day.
+Training is strictly before each test year. A feature named <code>leak</code> is added as a
+canary — if the harness can see leakage it must score ~100%; shuffled-label training must collapse
+to the baseline.</div>
+<h2>Overall out-of-sample</h2>
+<table><tr><th>Accuracy</th><th>Baseline</th><th>AUC</th><th>Daily mean</th>
+<th>Confident n</th><th>Confident acc.</th><th>Calibration gap</th></tr>
+<tr><td>50.52%</td><td>50.03%</td>
+<td>50.8%</td><td>50.5%</td>
+<td>384</td>
+<td>57.0%</td>
+<td>0.079</td></tr></table>
+<h2>Per year</h2>
+<table><tr><th>Year</th><th>n</th><th>Accuracy</th><th>Baseline</th><th>AUC</th>
+<th>Daily mean</th><th>Confident acc.</th></tr><tr><td>2016</td><td>92014</td><td>49.4%</td><td>50.7%</td><td>50.1%</td><td>49.4%</td><td>0.0%</td></tr><tr><td>2017</td><td>92843</td><td>50.7%</td><td>50.5%</td><td>51.0%</td><td>50.7%</td><td>0.0%</td></tr><tr><td>2018</td><td>93758</td><td>51.4%</td><td>50.5%</td><td>52.0%</td><td>51.4%</td><td>0.0%</td></tr><tr><td>2019</td><td>94696</td><td>50.7%</td><td>50.7%</td><td>51.4%</td><td>50.7%</td><td>0.0%</td></tr><tr><td>2020</td><td>96139</td><td>51.3%</td><td>50.8%</td><td>51.8%</td><td>51.2%</td><td>55.2%</td></tr><tr><td>2021</td><td>96811</td><td>50.6%</td><td>50.5%</td><td>50.9%</td><td>50.6%</td><td>50.0%</td></tr><tr><td>2022</td><td>97902</td><td>51.4%</td><td>52.0%</td><td>51.1%</td><td>51.4%</td><td>0.0%</td></tr><tr><td>2023</td><td>98038</td><td>50.2%</td><td>50.7%</td><td>50.4%</td><td>50.2%</td><td>78.8%</td></tr><tr><td>2024</td><td>99403</td><td>50.1%</td><td>50.9%</td><td>50.4%</td><td>50.1%</td><td>0.0%</td></tr><tr><td>2025</td><td>99159</td><td>50.0%</td><td>50.0%</td><td>49.7%</td><td>50.0%</td><td>0.0%</td></tr><tr><td>2026</td><td>73579</td><td>49.8%</td><td>51.4%</td><td>49.5%</td><td>49.8%</td><td>0.0%</td></tr></table>
+<h2>Confidence thresholds</h2>
+<table><tr><th>Threshold</th><th>n</th><th>Share of rows</th><th>Accuracy</th></tr>
+<tr><td>0.50</td><td>1,034,342</td><td>100.0%</td><td>50.5%</td></tr><tr><td>0.55</td><td>9,208</td><td>0.9%</td><td>53.5%</td></tr><tr><td>0.60</td><td>384</td><td>0.0%</td><td>57.0%</td></tr><tr><td>0.65</td><td>0</td><td>0.0%</td><td>0.0%</td></tr><tr><td>0.70</td><td>0</td><td>0.0%</td><td>0.0%</td></tr></table>
+<h2>Leakage controls</h2>
+<table><tr><th>Check</th><th>Accuracy</th><th>Baseline</th><th>n</th></tr>
+<tr><td>Shuffled training labels</td><td>49.3%</td>
+<td>50.0%</td>
+<td>99,159</td></tr>
+<tr><td>Leak canary feature</td><td>100.0%</td>
+<td>50.0%</td>
+<td>99,159</td></tr>
+<tr><td>Labels shifted one day</td><td>49.9%</td>
+<td>50.0%</td>
+<td>1,033,944</td></tr></table>
+</body></html>
