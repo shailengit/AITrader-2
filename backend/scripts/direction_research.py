@@ -210,10 +210,29 @@ def build_features(panel: dict) -> dict:
     return features
 
 
-def to_long(panel: dict, features: dict) -> pd.DataFrame:
+def build_target(panel: dict, kind: str) -> pd.DataFrame:
+    close, open_ = panel["Close"], panel["Open"]
+    if kind == "open_to_close":
+        raw = close.shift(-1) > open_.shift(-1)
+        valid = close.shift(-1).notna()
+    elif kind == "relative_to_market":
+        ret_next = close.shift(-1) / close - 1.0
+        spy = panel["spy_close"]
+        bench_next = spy.shift(-1) / spy - 1.0
+        diff = ret_next.sub(bench_next, axis=0)
+        raw = diff > 0
+        valid = diff.notna()
+    else:  # close_to_close
+        raw = close.shift(-1) > close
+        valid = close.shift(-1).notna()
+    target = raw.astype(float)
+    target[~valid] = np.nan
+    return target
+
+
+def to_long(panel: dict, features: dict, target_kind: str = "close_to_close") -> pd.DataFrame:
     close = panel["Close"]
-    target = (close.shift(-1) > close).astype(float)
-    target[close.shift(-1).isna()] = np.nan
+    target = build_target(panel, target_kind)
     frames = []
     dates = close.index
     tickers = panel["tickers"]
@@ -402,9 +421,9 @@ th{{color:#9ca3af;font-weight:600}}
 .bad{{color:#f87171}} .good{{color:#34d399}}
 </style></head><body>
 <h1>Next-day close direction — walk-forward research</h1>
-<div class="muted">{meta['universe']} tickers · {meta['dates']} dates · pooled out-of-sample
+<div class="muted">{meta['universe']} tickers · {meta['dates']} dates · target <strong>{meta['label']}</strong> · pooled out-of-sample
 {overall['n']:,} ticker-days · accuracy target {meta['target'] * 100:.0f}%</div>
-<div class="note">Features use only the close on day t; the target is close[t+1] &gt; close[t].
+<div class="note">Features use only the close on day t. close_to_close: close[t+1] &gt; close[t]. open_to_close: close[t+1] &gt; open[t+1]. relative_to_market: the ticker beats SPY next day.
 Training is strictly before each test year. A feature named <code>leak</code> is added as a
 canary — if the harness can see leakage it must score ~100%; shuffled-label training must collapse
 to the baseline.</div>
@@ -448,7 +467,8 @@ def main() -> int:
     parser.add_argument("--end", default=date.today().isoformat())
     parser.add_argument("--test-start", type=int, default=2016)
     parser.add_argument("--rebuild", action="store_true")
-    parser.add_argument("--target", type=float, default=0.60)
+    parser.add_argument("--target", type=float, default=0.60, help="accuracy goal for the report")
+    parser.add_argument("--label", default="close_to_close", choices=["close_to_close", "open_to_close", "relative_to_market"])
     parser.add_argument("--report", default=None)
     args = parser.parse_args()
 
@@ -456,7 +476,7 @@ def main() -> int:
     panel = load_or_build(args)
     features = build_features(panel)
     print("building long frame...", flush=True)
-    long = to_long(panel, features)
+    long = to_long(panel, features, args.label)
     feature_names = list(features)
     print(f"rows: {len(long):,}, features: {len(feature_names)}", flush=True)
 
@@ -469,10 +489,11 @@ def main() -> int:
         "universe": len(panel["tickers"]),
         "dates": int(long["date"].nunique()),
         "target": args.target,
+        "label": args.label,
         "confidence": confidence,
     }
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
-    report = Path(args.report) if args.report else REPORT_DIR / f"direction_research_{date.today().isoformat()}.html"
+    report = Path(args.report) if args.report else REPORT_DIR / f"direction_research_{args.label}_{date.today().isoformat()}.html"
     report.write_text(render(overall, checks, meta), encoding="utf-8")
 
     summary = {
