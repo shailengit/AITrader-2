@@ -109,3 +109,30 @@ def test_auto_falls_back_to_naive_when_kronos_is_disabled(monkeypatch):
     assert select_provider("naive").name == "naive_drift"
     with pytest.raises(RuntimeError):
         select_provider("kronos")
+
+
+class _StubProvider:
+    def __init__(self, name, checkpoint=None):
+        self.name = name
+        self.checkpoint = checkpoint
+
+
+def test_provider_identity_separates_base_from_finetuned(tmp_path):
+    from app.services.forecaster.service import provider_identity
+
+    base = provider_identity(_StubProvider("kronos"))
+    weights = tmp_path / "model.pt"
+    weights.write_bytes(b"v1")
+    fine_tuned = provider_identity(_StubProvider("kronos", str(weights)))
+    assert base != fine_tuned
+    assert provider_identity(_StubProvider("kronos", str(weights))) == fine_tuned
+
+    # Retraining at the same path must change the identity.
+    weights.write_bytes(b"v2-longer")
+    assert provider_identity(_StubProvider("kronos", str(weights))) != fine_tuned
+
+
+def test_naive_identity_is_just_the_name():
+    from app.services.forecaster.service import provider_identity
+
+    assert provider_identity(_StubProvider("naive_drift")) == "naive_drift"

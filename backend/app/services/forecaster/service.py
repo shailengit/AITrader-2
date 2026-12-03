@@ -10,7 +10,12 @@ from typing import Dict, Optional
 from app.services.data_service import DataService
 from app.services.forecaster.base import ForecastProvider
 from app.services.forecaster.cache import ForecastCache
-from app.services.forecaster.kronos import KronosProvider, availability, kronos_enabled
+from app.services.forecaster.kronos import (
+    KronosProvider,
+    _checkpoint_fingerprint,
+    availability,
+    kronos_enabled,
+)
 from app.services.forecaster.naive import NaiveDriftProvider
 
 logger = logging.getLogger(__name__)
@@ -27,6 +32,14 @@ def select_provider(model: str, *, model_size: str = "small") -> ForecastProvide
         return KronosProvider(model_size=model_size)
     ok, _reason = availability()
     return KronosProvider(model_size=model_size) if ok else NaiveDriftProvider()
+
+
+def provider_identity(provider: ForecastProvider) -> str:
+    """Base and fine-tuned weights must never share a cache entry."""
+    checkpoint = getattr(provider, "checkpoint", None)
+    if not checkpoint:
+        return provider.name
+    return f"{provider.name}:{_checkpoint_fingerprint(checkpoint)}"
 
 
 def load_bars(ticker: str, as_of: str):
@@ -56,17 +69,22 @@ def run_forecast(
         "kronos" if provider.name == "kronos" else "naive", 200
     )
 
+    identity = provider_identity(provider)
     cache = ForecastCache()
-    cache_key = cache.key(ticker, as_of, provider.name, horizon, samples, seed)
+    cache_key = cache.key(ticker, as_of, identity, horizon, samples, seed)
     if use_cache:
         cached = cache.get(cache_key)
-        if cached:
+        # Defence in depth: never serve an entry whose weights differ.
+        if cached and (cached.get("meta") or {}).get("checkpoint", "") == (
+            getattr(provider, "checkpoint", None) or ""
+        ):
             return {**cached, "cached": True}
 
     result = provider.forecast(
         ticker, bars, horizon=horizon, sample_count=samples, seed=seed
     )
     payload = asdict(result)
+    payload["model_identity"] = identity
     payload["run_id"] = persist_run(result, cache_key=cache_key)
     payload["stored"] = payload["run_id"] is not None
     payload["cached"] = False

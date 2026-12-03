@@ -7,6 +7,7 @@ internally, which would hide the distribution this surface exists to show.
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import os
 import time
@@ -60,9 +61,25 @@ def _checkpoint_path() -> Optional[str]:
     return str(path) if path.exists() else None
 
 
+def _checkpoint_fingerprint(path: Optional[str]) -> str:
+    """Cheap identity for a checkpoint file: path + size + mtime.
+
+    It changes on retraining, so both the in-process model cache and the disk
+    forecast cache can tell two weight sets apart without hashing 100 MB.
+    """
+    if not path:
+        return "base"
+    try:
+        stat = os.stat(path)
+        raw = f"{path}:{stat.st_size}:{stat.st_mtime_ns}"
+        return hashlib.sha256(raw.encode()).hexdigest()[:16]
+    except OSError:
+        return "unreadable"
+
+
 def _load(model_size: str, device: Optional[str]):
     checkpoint = _checkpoint_path()
-    key = (model_size, device, checkpoint)
+    key = (model_size, device, checkpoint, _checkpoint_fingerprint(checkpoint))
     if key in _MODELS:
         return _MODELS[key]
     from app.services.forecaster._vendor.kronos import (
@@ -96,6 +113,7 @@ class KronosProvider:
             raise RuntimeError(reason)
         self.model_size = model_size
         self.device = device
+        self.checkpoint = _checkpoint_path()
 
     def forecast(
         self,
