@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Kronos base vs fine-tuned</title>
+<style>
+body{margin:0;padding:40px;background:#0f1115;color:#e5e7eb;font:14px/1.55 -apple-system,Inter,sans-serif}
+h1{font-size:24px;margin:0 0 4px} .muted{color:#9ca3af}
+table{width:100%;border-collapse:collapse;margin:20px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #23262d}
+th{color:#9ca3af;font-weight:600}
+.note{background:#151820;border:1px solid #23262d;border-radius:8px;padding:14px 16px;margin:16px 0}
+</style></head><body>
+<h1>Kronos — base vs fine-tuned</h1>
+<div class="muted">generated 2026-12-03 16:51 UTC ·
+tickers 8 · dates 2026-11-05,2026-11-19 · seeds [19] ·
+samples 30 · checkpoint data/kronos_finetuned</div>
+<div class="note">Fine-tuning used data strictly before the evaluation dates. Hit rate near 50% and
+band coverage short of ~90% mean the model is not usable for decisions, fine-tuned or not.</div>
+<table><thead><tr><th>Horizon</th><th>Model</th><th>n</th><th>Direction hit</th>
+<th>Band coverage</th><th>Final in band</th><th>Median error</th></tr></thead>
+<tbody><tr><td>1d</td><td>naive</td><td>16</td><td>43.8%</td><td>62.5%</td><td>62.5%</td><td>4.88%</td></tr><tr><td>1d</td><td>kronos base</td><td>16</td><td>68.8%</td><td>50.0%</td><td>50.0%</td><td>6.25%</td></tr><tr><td>1d</td><td>kronos fine-tuned</td><td>16</td><td>50.0%</td><td>50.0%</td><td>50.0%</td><td>7.64%</td></tr><tr><td>5d</td><td>naive</td><td>16</td><td>37.5%</td><td>77.5%</td><td>87.5%</td><td>6.96%</td></tr><tr><td>5d</td><td>kronos base</td><td>16</td><td>43.8%</td><td>48.8%</td><td>43.8%</td><td>8.84%</td></tr><tr><td>5d</td><td>kronos fine-tuned</td><td>16</td><td>43.8%</td><td>31.2%</td><td>18.8%</td><td>16.09%</td></tr></tbody></table>
+</body></html>
