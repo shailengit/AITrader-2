@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import time
+from pathlib import Path
 from typing import List, Optional, Tuple
 
 import pandas as pd
@@ -18,6 +19,7 @@ from app.services.forecaster.base import ForecastResult
 from app.services.forecaster.paths import summarize_paths
 
 ENABLED_ENV = "ENABLE_KRONOS"
+MODEL_PATH_ENV = "KRONOS_MODEL_PATH"
 MODEL_IDS = {
     "mini": "NeoQuasar/Kronos-mini",
     "small": "NeoQuasar/Kronos-small",
@@ -47,8 +49,20 @@ def availability() -> Tuple[bool, str]:
     return True, "ready"
 
 
+def _checkpoint_path() -> Optional[str]:
+    """A fine-tuned state dict, from a file or a directory containing model.pt."""
+    raw = os.getenv(MODEL_PATH_ENV)
+    if not raw:
+        return None
+    path = Path(raw)
+    if path.is_dir():
+        path = path / "model.pt"
+    return str(path) if path.exists() else None
+
+
 def _load(model_size: str, device: Optional[str]):
-    key = (model_size, device)
+    checkpoint = _checkpoint_path()
+    key = (model_size, device, checkpoint)
     if key in _MODELS:
         return _MODELS[key]
     from app.services.forecaster._vendor.kronos import (
@@ -59,6 +73,11 @@ def _load(model_size: str, device: Optional[str]):
 
     tokenizer = KronosTokenizer.from_pretrained(TOKENIZER_ID)
     model = Kronos.from_pretrained(MODEL_IDS[model_size])
+    if checkpoint:
+        import torch as _torch
+
+        state = _torch.load(checkpoint, map_location="cpu")
+        model.load_state_dict(state)
     predictor = KronosPredictor(
         model, tokenizer, device=device, max_context=CONTEXTS[model_size]
     )
@@ -144,5 +163,6 @@ class KronosProvider:
                 "context_bars": len(frame),
                 "model_id": MODEL_IDS[self.model_size],
                 "tokenizer_id": TOKENIZER_ID,
+                "checkpoint": _checkpoint_path() or "",
             },
         )

@@ -61,3 +61,19 @@ def test_kronos_produces_the_requested_number_of_paths(monkeypatch):
     assert len(result.paths) == 2
     assert all(len(path) == 4 for path in result.paths)
     assert result.model == "kronos-small"
+
+
+def test_checkpoint_path_resolution(tmp_path, monkeypatch):
+    from app.services.forecaster.kronos import _checkpoint_path
+
+    monkeypatch.delenv("KRONOS_MODEL_PATH", raising=False)
+    assert _checkpoint_path() is None
+
+    fine_tuned = tmp_path / "ft"
+    fine_tuned.mkdir()
+    (fine_tuned / "model.pt").write_bytes(b"weights")
+    monkeypatch.setenv("KRONOS_MODEL_PATH", str(fine_tuned))
+    assert _checkpoint_path().endswith("model.pt")
+
+    monkeypatch.setenv("KRONOS_MODEL_PATH", str(tmp_path / "absent"))
+    assert _checkpoint_path() is None

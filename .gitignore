@@ -95,3 +95,7 @@ backend/data/exit_gate_llm_cache.sqlite*
 
 # Forecast cache (per-run artifacts keyed by model inputs)
 backend/cache/forecast/
+
+# Kronos corpus and fine-tuned checkpoints (generated, large)
+backend/data/kronos_corpus/
+backend/data/kronos_finetuned/
