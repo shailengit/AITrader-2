@@ -21,6 +21,7 @@ from app.models.strategy_lab import StrategySession, StrategyExperiment
 def client():
     import uuid as _uuid
     c = TestClient(app)
+    c.headers["X-API-Token"] = "test-token"
     c.headers["X-Forwarded-For"] = f"127.0.0.{_uuid.uuid4().int % 254 + 1}"
     return c
 

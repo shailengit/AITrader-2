@@ -14,7 +14,9 @@ from app.main import app
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    c = TestClient(app)
+    c.headers["X-API-Token"] = "test-token"
+    return c
 
 
 def _empty_screener(*a, **kw):

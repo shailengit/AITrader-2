@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 client = TestClient(app)
+client.headers["X-API-Token"] = "test-token"
 
 
 @pytest.fixture(autouse=True)

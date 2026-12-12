@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 os.environ["DB_PASSWORD"] = "test_password"
 os.environ["JWT_SECRET_KEY"] = "test-jwt-secret-key-for-testing-only"
 os.environ["CORS_ORIGINS"] = "http://localhost:3000"
+os.environ["API_AUTH_TOKEN"] = "test-token"
 
 # ---------------------------------------------------------------------------
 # Production-DB guard. Tests that touch Postgres (the `db_session` fixture)
@@ -44,11 +45,18 @@ if TEST_DATABASE_URL:
 
 from app.main import app
 
+# app.main loads the repository .env with override=True, so re-assert the
+# test-only token after import. Legacy tests use clients without an explicit
+# auth fixture; authenticated-router tests still override this for 401 checks.
+os.environ["API_AUTH_TOKEN"] = "test-token"
+
 
 @pytest.fixture
 def client():
     """FastAPI test client."""
-    return TestClient(app)
+    test_client = TestClient(app)
+    test_client.headers["X-API-Token"] = "test-token"
+    return test_client
 
 
 @pytest.fixture
@@ -56,6 +64,7 @@ def mock_db(monkeypatch):
     """Mock database connection for tests."""
     from app.db import database
     monkeypatch.setattr(database, "db_connected", True)
+    monkeypatch.setattr(database, "test_connection", lambda: True)
     return database
 
 

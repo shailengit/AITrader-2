@@ -10,6 +10,7 @@ from app.services.deployments_registry import deploy_strategy
 from app.models.journal import JournalStrategy, JournalTrade
 
 client = TestClient(app)
+client.headers["X-API-Token"] = "test-token"
 
 # These tests hit the journal DB via the app (read + write). Refuse to run
 # against the production DB — skip unless a dedicated TEST_DATABASE_URL is set.
