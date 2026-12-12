@@ -39,8 +39,10 @@ def list_hypotheses(
     db: Session = None,
 ) -> List[Hypothesis]:
     q = db.query(Hypothesis)
-    if status:
-        q = q.filter(Hypothesis.status == HypothesisStatus(status))
+    # The backlog is for actionable ideas by default. Callers that want a
+    # different view (or every status) must ask for it explicitly.
+    effective_status = status or HypothesisStatus.open.value
+    q = q.filter(Hypothesis.status == HypothesisStatus(effective_status))
     if source:
         q = q.filter(Hypothesis.source == HypothesisSource(source))
     return q.order_by(Hypothesis.created_at.desc()).limit(limit).all()
