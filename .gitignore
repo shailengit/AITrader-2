@@ -102,3 +102,6 @@ backend/data/kronos_finetuned/
 
 # Direction-research panel cache (generated)
 backend/data/direction_panel_*.pkl
+
+# Per-machine agent settings (keep the tracked settings.json, not this one)
+.claude/settings.local.json
