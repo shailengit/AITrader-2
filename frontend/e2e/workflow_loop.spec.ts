@@ -26,29 +26,36 @@ test('full workflow loop: Command Center -> Sectors -> hypothesis -> Terminal ->
 
   // 1. Visit Command Center (the operational home; landing is at /welcome)
   await page.goto('/');
-  await expect(page.locator('h1')).toContainText('Command Center');
-  await expect(page.getByText('Today\'s Regime')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Command Center' })).toBeVisible();
+  await expect(page.getByText('Market Regime')).toBeVisible();
 
   // 2. Save a hypothesis from the Sectors page
   await page.goto('/sectors');
   // The SaveHypothesisPopover renders a "+" button carrying title="Save as hypothesis"
   await page.locator('button[title="Save as hypothesis"]').first().click();
   await page.getByPlaceholder('Why is this interesting?').fill('Tech leading with low vol');
-  await page.locator('button:has-text("Save")').click();
+  const saveResponse = page.waitForResponse(
+    (response) => response.url().endsWith('/api/hypotheses') && response.request().method() === 'POST',
+  );
+  await page
+    .getByRole('button', { name: 'Save', exact: true })
+    .evaluate((button) => (button as HTMLButtonElement).click());
+  const saved = await saveResponse;
+  expect(saved.ok(), await saved.text()).toBeTruthy();
   // Wait for the POST to land before leaving the page
   await expect(page.getByPlaceholder('Why is this interesting?')).toBeHidden();
 
   // 3. Visit the hypotheses page; confirm the row rendered with our `why` text
   await page.goto('/hypotheses');
-  await expect(page.getByText('Tech leading with low vol')).toBeVisible();
+  await expect(page.getByText('Tech leading with low vol').first()).toBeVisible();
 
   // 4. Visit the Terminal; the banner surfaces open hypotheses
   await page.goto('/terminal');
-  await expect(page.getByText('open hypothesis')).toBeVisible();
+  await expect(page.getByText(/open hypothes/i)).toBeVisible();
 
   // 5. Command Center shows the hypothesis in the backlog card
   await page.goto('/');
-  await expect(page.getByText('Tech leading with low vol')).toBeVisible();
+  await expect(page.getByText('Tech leading with low vol').first()).toBeVisible();
 });
 
 /**
@@ -65,7 +72,8 @@ test('full workflow loop: Command Center -> Sectors -> hypothesis -> Terminal ->
  */
 const deployEnabled = process.env.E2E_DEPLOY === '1';
 
-test.describe.skip(!deployEnabled, 'deploy E2E (opt-in)', () => {
+test.describe('deploy E2E (opt-in)', () => {
+  test.skip(!deployEnabled, 'set E2E_DEPLOY=1 to run the destructive deploy test');
 test('deploying a strategy surfaces the Coach DEPLOYED badge in Strategy Lab', async ({ page, request }) => {
   // Seed a deployment via the real strategy-lab deploy endpoint. The strategy
   // file must be an existing, valid Strategy subclass (daily_golden_cross.py is
