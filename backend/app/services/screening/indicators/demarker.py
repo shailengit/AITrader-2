@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import vectorbt as vbt
 
 DEFAULT_WINDOW = 14
 

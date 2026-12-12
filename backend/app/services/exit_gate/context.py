@@ -7,7 +7,7 @@ the simulator actually knew at that date.
 from __future__ import annotations
 
 from collections import Counter
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Optional, Sequence
 
 from app.services.exit_gate.types import (
     VETOABLE_RULES,

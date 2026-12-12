@@ -5,12 +5,15 @@ Extracted from agno_screener.py for better maintainability.
 
 import logging
 import json
+import os
 from typing import Dict, Any
 
 import pandas as pd
 import numpy as np
 
 logger = logging.getLogger(__name__)
+
+OLLAMA_MODEL_ID = os.getenv("OLLAMA_MODEL_ID", "glm-5:cloud")
 
 QUANT_FILTER_SCHEMA = {
     "ath_proximity_min": "float|null  // 0-1, e.g. 0.95 = within 5% of ATH",

@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent
+ENGINE_PATH = REPO_ROOT / "strategies" / "engine.py"
 
 
 @dataclass
@@ -195,7 +196,7 @@ def _run_one(
         )
 
     # Legacy mode: write code_text to temp file and run via StrategyEngine
-    return _run_code_text(code_text, session_id, as_of, end_date, run_index, started_at)
+    return _run_code_text(code_text, str(db_session_id), as_of, end_date, run_index, started_at)
 
 
 def _augment_kpis_with_regime(
