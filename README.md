@@ -43,6 +43,36 @@ TradeCraft/
   - `DB_PORT` (default: 5431)
   - `DB_NAME` (default: sp1500_1d)
 
+## Database (read before touching Docker)
+
+The price history is a long-lived container, not something Compose creates:
+
+| Item | Value |
+|---|---|
+| Container | `tradecraft-db` (image `timescale/timescaledb:latest-pg18`) |
+| Port | `5431` on the host (what `.env` and the backend use) |
+| Data | anonymous volume mounted at `/var/lib/postgresql` (about 6.7 GB) |
+| Databases | `sp1500_1d` (daily), `sp1500_1m` (minute), `stock_screener` |
+
+```bash
+make db     # start that container if stopped, then verify the tables are there
+```
+
+Two things to know, both learned the hard way on 2026-12-12 after the projects
+folder was moved:
+
+A moved checkout changes the Compose project name, because Compose derives it
+from the folder. That is why `docker-compose.yml` now pins `name: tradecraft`
+and declares the data volume `external`. If Compose ever offers to create the
+volume, stop: you are about to serve an empty `sp1500_1d`, which connects fine
+and shows no data anywhere in the UI. Check the volume list for a second,
+smaller one (a few tens of MB instead of several GB) — that is the empty
+decoy, not your data.
+
+The macOS app bundles in `/Applications` bake in an absolute path to
+`scripts/macos/tradecraft_start.sh`. After moving or renaming the folder, rerun
+`make macos-launchers`, otherwise the icon keeps starting the old checkout.
+
 ## Setup
 
 ### Backend
@@ -74,6 +104,24 @@ npm install
 # Run development server
 npm run dev
 ```
+
+### macOS app launchers
+
+Install the two clickable Applications icons:
+
+```bash
+make macos-launchers
+```
+
+This installs:
+
+- **TradeCraft.app** — starts `./dev.sh`, waits for the UI, and opens
+  `http://localhost:5173`.
+- **TradeCraft Stop.app** — stops the servers cleanly and restores the launchd
+  backend agent.
+
+They install to `/Applications` when writable, otherwise `~/Applications`.
+Logs remain in `.dev-logs/`.
 
 ## API Endpoints
 

@@ -1,4 +1,4 @@
-.PHONY: help install backend frontend dev test lint docker-build docker-up docker-down
+.PHONY: help install backend frontend dev test lint docker-build docker-up docker-down macos-launchers db
 
 help: ## Show this help message
 	@echo "TradeCraft Development Commands"
@@ -27,14 +27,20 @@ lint: ## Run linters (backend ruff + frontend eslint)
 	cd backend && ./venv/bin/ruff check app/
 	cd frontend && npm run lint
 
+db: ## Start the existing PostgreSQL container and verify it has data
+	bash ./scripts/macos/ensure_db.sh
+
 docker-build: ## Build Docker images
-	docker-compose build
+	docker compose build
 
-docker-up: ## Start all services with Docker Compose
-	docker-compose up -d
+docker-up: ## Start backend + frontend containers (db is external, see docker-compose.yml)
+	docker compose up -d
 
-docker-down: ## Stop all Docker services
-	docker-compose down
+docker-down: ## Stop backend + frontend containers (the db volume survives)
+	docker compose down
+
+macos-launchers: ## Install TradeCraft start/stop app icons into /Applications
+	./scripts/macos/install_launchers.sh
 
 migrate: ## Run Alembic migrations
 	cd backend && ./venv/bin/alembic upgrade head

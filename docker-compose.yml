@@ -1,21 +1,54 @@
-version: "3.9"
+# Docker Compose for TradeCraft.
+#
+# ------------------------------------------------------------------ READ FIRST
+# The db service below describes the container that is ALREADY RUNNING on this
+# Mac (container_name: tradecraft-db, port 5431). It is not a starting point for
+# a fresh database, and this file must never be used to create one.
+#
+# What went wrong on 2026-12-12, after the projects folder was consolidated:
+#   * This file used to pin postgres:15-alpine with a named volume `postgres_data`
+#     mounted at /var/lib/postgresql/data — none of which matched the live
+#     container (timescale/timescaledb:latest-pg18, anonymous volume at
+#     /var/lib/postgresql).
+#   * Compose derives its project name from the folder. Moving the checkout from
+#     the old name to AITrader-2 changed the project name, so `docker compose up`
+#     created a fresh empty volume (aitrader-2_postgres_data, 48 MB) and tried to
+#     serve an EMPTY sp1500_1d on the same port. The app connects happily and every
+#     page has no data — which looks exactly like "Postgres broke".
+#   * The real 6.7 GB of data sits in the volume mounted into tradecraft-db.
+#
+# Two guards now exist so this cannot happen silently:
+#   1. `name: tradecraft` pins the project name, so it no longer follows the folder.
+#   2. The data volume is declared external, so Compose will refuse to run rather
+#      than create an empty replacement. Point TRADECRAFT_DATA_VOLUME at the real
+#      volume (default below is the one in use today).
+#
+# Use scripts/macos/ensure_db.sh to start/check the database. Do not run
+# `docker compose up db` while the manual container is running: Compose will
+# report that the name is already in use. That refusal is the correct outcome.
+# ------------------------------------------------------------------------------
+
+name: tradecraft
 
 services:
   db:
-    image: postgres:15-alpine
+    image: timescale/timescaledb:latest-pg18
     container_name: tradecraft-db
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
       POSTGRES_DB: ${DB_NAME:-sp1500_1d}
     ports:
-      - "${DB_PORT:-5432}:5432"
+      # Host 5431 is what .env and the backend expect. Keep them in step.
+      - "${DB_PORT:-5431}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./backend/app/db/migrations:/docker-entrypoint-initdb.d
+      # Postgres 18 layout: PGDATA lives directly under /var/lib/postgresql, not
+      # under /var/lib/postgresql/data. Mounting the old path is what makes a
+      # container come up "healthy" with an empty database.
+      - tradecraft_pgdata:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-sp1500_1d}"]
+      interval: 10s
       timeout: 5s
       retries: 5
 
@@ -25,8 +58,8 @@ services:
       dockerfile: Dockerfile
     container_name: tradecraft-backend
     environment:
-      DB_HOST: db
-      DB_PORT: 5432
+      DB_HOST: host.docker.internal
+      DB_PORT: ${DB_PORT:-5431}
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       DB_NAME: ${DB_NAME:-sp1500_1d}
@@ -34,6 +67,8 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-glm-5:cloud}
       LOCAL_LLM_API_BASE: ${LOCAL_LLM_API_BASE:-http://host.docker.internal:11434/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8000:8000"
     volumes:
@@ -59,4 +94,12 @@ services:
     command: npm run dev -- --host
 
 volumes:
-  postgres_data:
+  tradecraft_pgdata:
+    # external: Compose must never create this. It already exists and holds
+    # sp1500_1d (1584 tables) plus sp1500_1m. Override the name in .env if the
+    # volume is ever re-pointed:
+    #     TRADECRAFT_DATA_VOLUME=<name from `docker volume ls`>
+    # Identify the right one with:
+    #     docker inspect -f '{{range .Mounts}}{{.Name}}{{end}}' tradecraft-db
+    external: true
+    name: ${TRADECRAFT_DATA_VOLUME:-e7e60426f548b872cc7dbf529dd5cab1f75f47c572be040cd2ef243b6e190725}

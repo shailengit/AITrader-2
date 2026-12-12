@@ -264,15 +264,45 @@ reclaim_ports "frontend" "${FRONTEND_PORTS[@]}"
 reclaim_commands
 echo ""
 
+# Bring the database up before the API, and say plainly when it has no data.
+#
+# The backend starts fine against a reachable-but-empty Postgres: it logs
+# "Successfully connected" and every page then renders with no data. That is what
+# happened after the 2026-12-12 folder move, when a stray `docker compose up`
+# created an empty volume. Starting the check here means the first thing you see
+# is the real cause, not an empty dashboard.
+if [ -f "$SCRIPT_DIR/scripts/macos/ensure_db.sh" ]; then
+    log "Checking the PostgreSQL container…"
+    # Invoked through bash on purpose: the script's mode bits do not survive every
+    # way this repo gets copied between disks, and a missing +x must not be the
+    # difference between a clear database error and a blank dashboard.
+    if ! bash "$SCRIPT_DIR/scripts/macos/ensure_db.sh"; then
+        warn "Database is not usable — starting the API anyway so the UI can show its own error."
+    fi
+    echo ""
+fi
+
 log "Starting backend server…"
 cd "$SCRIPT_DIR/backend"
 
 # Test what the app imports rather than a path that may not exist. A quoted glob
 # in `[ -f ... ]` never expands, which is how every start ended up installing.
-if ! "$VENV_PY" -c "import fastapi, uvicorn, sqlalchemy, ptyprocess" >/dev/null 2>&1; then
+if ! DEPS_ERROR="$("$VENV_PY" -c "import fastapi, uvicorn, sqlalchemy, ptyprocess" 2>&1)"; then
     warn "Backend dependencies are incomplete — installing…"
-    if ! "$VENV_PY" -m pip install -r requirements.txt -q; then
-        fail "pip install failed. Fix backend/requirements.txt before starting the app."
+    [ -n "$DEPS_ERROR" ] && warn "Import check said: $DEPS_ERROR"
+    if "$VENV_PY" -m pip --version >/dev/null 2>&1; then
+        if ! "$VENV_PY" -m pip install -r requirements.txt -q; then
+            fail "pip install failed. Fix backend/requirements.txt before starting the app."
+            exit 1
+        fi
+    elif command -v uv >/dev/null 2>&1; then
+        # This venv was created by uv and intentionally has no pip module.
+        if ! uv pip install --python "$VENV_PY" -r requirements.txt; then
+            fail "uv pip install failed. Fix backend/requirements.txt before starting the app."
+            exit 1
+        fi
+    else
+        fail "Backend dependencies are missing and neither pip nor uv is available."
         exit 1
     fi
 fi

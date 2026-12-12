@@ -330,6 +330,40 @@ pf = vbt.Portfolio.from_signals(
 
 **Lesson:** When adding new indicators or filters to the technical screener, use the `ta` library's output column names. Custom computed fields should be added in `_worker_ta_analysis` and included in the `ta_to_friendly` mapping in `run_quant_strategy_screener`.
 
+### Moving the Checkout Breaks Docker Compose's Database (December 2026)
+
+**Problem:** After consolidating and moving the projects folder, the app loaded
+with no data anywhere. Postgres was accused, but it was healthy.
+
+**Root Cause:** Compose derives its project name from the folder name. The move
+changed it from the old name to `AITrader-2`, so `docker compose up` created a
+new empty volume (`aitrader-2_postgres_data`, 48 MB) and would have served an
+empty `sp1500_1d` on port 5431. The real 6.7 GB sits in the anonymous volume
+mounted into the long-lived `tradecraft-db` container
+(`timescale/timescaledb:latest-pg18`, data at `/var/lib/postgresql`, not
+`/var/lib/postgresql/data`). A reachable-but-empty database produces
+`Successfully connected to database` in the log and zero rows in the UI, so the
+log looks healthy while every page is blank.
+
+**Second failure mode:** the macOS app bundles bake an absolute path to
+`scripts/macos/tradecraft_start.sh` at install time, so after a move the icon
+keeps launching the old checkout. Rerun `make macos-launchers`.
+
+**Fixes now in the repo:**
+- `docker-compose.yml` pins `name: tradecraft`, uses the real image and data
+  path, and declares the data volume `external` so Compose refuses to create an
+  empty replacement.
+- `scripts/macos/ensure_db.sh` starts the existing container (`make db`) and
+  fails loudly if the database has fewer than 1000 tables.
+- `dev.sh` runs that check before starting the backend.
+- `scripts/macos/diagnose_db.sh` and `scripts/macos/probe_live.sh` are read-only
+  diagnostics: ports, containers, volumes, table counts, API responses.
+
+**Lesson:** A healthy connection is not proof of a healthy database. When "the
+database is down", count the tables and check `max("Date")` before debugging the
+app. A volume of a few tens of MB next to the real one is the signature of a
+stray `docker compose up`.
+
 ## Model Preference
 
 When dispatching subagents (via the Agent tool or Workflow tool), always use `model: "sonnet"` to map to the project's configured model (`deepseek-v4-flash:cloud`). This ensures all subagents use the same model as the main session for consistency and cost efficiency.
