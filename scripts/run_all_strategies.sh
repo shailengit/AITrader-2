@@ -73,6 +73,8 @@ run_one daily_golden_cross "2" "DailyGoldenCrossRotation"
 # ENABLED 2026-11-13 by an explicit deploy. This slot replaces the disabled
 # sector_top5_pegy slot; it is no longer an implicit binding.
 run_one momentum_quality_rotation_v1 "3" "MomentumQualityRotationV1"
+# DISABLED 2026-11-13: former slot 3 (run_one sector_top5_pegy "3") is kept
+# here for reference. Re-enable it via a new explicit deploy only after review.
 
 # Keep only last 30 days
 find "$LOG_DIR" -name "alpaca_*.log" -mtime +30 -delete
