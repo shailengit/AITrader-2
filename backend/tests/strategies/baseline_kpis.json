@@ -4,19 +4,19 @@
     "end": "2024-01-01"
   },
   "kpis": {
-    "total_return_pct": 32.7,
-    "cagr_pct": 15.21,
-    "n_trades": 324,
-    "win_rate": 53.7,
-    "profit_factor": 1.2,
+    "total_return_pct": 24.02,
+    "cagr_pct": 11.37,
+    "n_trades": 317,
+    "win_rate": 54.3,
+    "profit_factor": 1.16,
     "spy_return_pct": 2.65
   },
   "exit_reason_counts": {
-    "Death Cross Warning": 12,
-    "Rotated Out": 282,
+    "Death Cross Warning": 14,
+    "Rotated Out": 277,
     "Take Profit": 1,
-    "Trailing Stop": 3,
-    "Death Cross": 17,
+    "Trailing Stop": 4,
+    "Death Cross": 12,
     "Time Stop": 9
   },
   "first_5_trade_signatures": [

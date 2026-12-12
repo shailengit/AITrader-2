@@ -19,14 +19,17 @@ def test_e2e_synthetic_regime_detection():
     # 300 days: first 150 bear (negative drift), last 150 bull (positive drift)
     bear = np.random.normal(-0.002, 0.01, 150)
     bull = np.random.normal(0.003, 0.008, 150)
-    log_returns = np.concatenate([bear, bull])
+    daily_returns = np.concatenate([bear, bull])
     dates = pd.date_range('2023-01-01', periods=300, freq='B')
+    # JumpModel observes log_return_20d, not raw daily returns. Feed the model
+    # the same smoothed feature it sees in production.
+    log_return_20d = pd.Series(daily_returns, index=dates).rolling(20).mean().bfill()
     features = pd.DataFrame({
-        'log_return_20d': pd.Series(log_returns, index=dates),
-        'downside_dev_10': pd.Series(np.abs(log_returns) * 0.5, index=dates),
-        'downside_dev_20': pd.Series(np.abs(log_returns) * 0.5, index=dates),
-        'sortino_20': pd.Series(log_returns * 2, index=dates),
-        'sortino_60': pd.Series(log_returns * 2, index=dates),
+        'log_return_20d': log_return_20d,
+        'downside_dev_10': pd.Series(np.abs(daily_returns) * 0.5, index=dates),
+        'downside_dev_20': pd.Series(np.abs(daily_returns) * 0.5, index=dates),
+        'sortino_20': pd.Series(daily_returns * 2, index=dates),
+        'sortino_60': pd.Series(daily_returns * 2, index=dates),
     })
 
     model = JumpModel('SPY', jump_penalty=10.0)

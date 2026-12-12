@@ -89,8 +89,9 @@ def test_safe_import_missing_file():
 def test_golden_cross_parity():
     """Refactored golden_cross.py must produce KPIs within tolerance of the baseline.
 
-    Loads the baseline_kpis.json captured in Task 2, runs the new golden_cross
-    over the same window, and asserts aggregate KPIs match.
+    The baseline was refreshed after the lookahead and crossover-angle fixes
+    (commit 817817e). It pins the accepted post-fix behaviour rather than the
+    original lookahead-contaminated run.
     """
     import json
 

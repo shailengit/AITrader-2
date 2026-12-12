@@ -40,14 +40,14 @@ def test_rotation_config_matches_spec():
     cfg = _strategy().get_rotation_config()
     assert cfg.sizing_method == "linear"          # momentum-proportional
     assert cfg.hard_stop_loss == HARD_STOP == 0.20
-    assert cfg.trailing_stop == 0.0               # disabled
-    assert cfg.take_profit == 0.0                 # disabled
+    assert cfg.trailing_stop == 0.10              # 10% trailing stop
+    assert cfg.take_profit == 0.50                # +50% take profit
     assert cfg.time_stop_days == 0                # rotation is the primary exit
     assert cfg.min_hold_days == MIN_HOLD_DAYS == 14
     assert cfg.max_sector_count == MAX_SECTOR_COUNT == 2
     assert cfg.re_score_holdings is True          # re-compete on current momentum
     assert cfg.bear_exposure == 1.0               # no bear-market cash mode
-    assert cfg.exit_priority == ["hard_stop_loss"]
+    assert cfg.exit_priority == ["hard_stop_loss", "trailing_stop", "take_profit"]
 
 
 def test_should_exit_is_empty():
