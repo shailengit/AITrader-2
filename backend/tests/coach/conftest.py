@@ -3,20 +3,22 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, timedelta
 import pytest
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
-from app.db.database import SessionLocal
+from app.db.database import Base, engine
 from app.models.journal import JournalStrategy, JournalStrategyRun, JournalSignal, JournalTrade, JournalMarketRegime
 
 
 @pytest.fixture
 def seed_journal():
-    """Seed a deterministic fixture journal. Yields the session; cleans up on teardown."""
-    s = SessionLocal()
-    # Wipe any prior fixture rows
-    s.query(JournalTrade).filter(JournalTrade.ticker.like("FXT%")).delete(synchronize_session=False)
-    s.query(JournalStrategy).filter(JournalStrategy.name.like("fx_%")).delete()
-    s.query(JournalMarketRegime).filter(JournalMarketRegime.date >= date(2026, 1, 1)).delete()
-    s.commit()
+    """Seed an isolated schema so production journal rows cannot pollute results."""
+    schema = f"pytest_coach_{uuid.uuid4().hex[:12]}"
+    schema_engine = engine.execution_options(schema_translate_map={None: schema})
+    with engine.begin() as conn:
+        conn.execute(text(f'CREATE SCHEMA "{schema}"'))
+    Base.metadata.create_all(schema_engine)
+    s = Session(bind=schema_engine)
 
     # 3 strategies
     strats = []
@@ -56,13 +58,12 @@ def seed_journal():
             entry_at=entry, exit_at=exxit,
             pnl=pnl, pnl_pct=pnl_pct, mae=mae, mfe=mfe,
             regime_at_entry=regime, regime_at_exit=regime,
+            source="fixture",
         )
         s.add(t); n += 1
     s.commit()
     yield s
-    # teardown
-    s.query(JournalTrade).filter(JournalTrade.ticker.like("FXT%")).delete(synchronize_session=False)
-    s.query(JournalStrategy).filter(JournalStrategy.name.like("fx_%")).delete()
-    s.query(JournalMarketRegime).filter(JournalMarketRegime.date >= date(2026, 1, 1)).delete()
-    s.commit()
+    # teardown — dropping the schema removes only fixture data
     s.close()
+    with engine.begin() as conn:
+        conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
