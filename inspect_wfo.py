@@ -13,7 +13,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(3000)
 
     # Take screenshot
-    page.screenshot(path='/Users/shailendrakaushik/Documents/Python/AlgoTrading/TradeCraft-1/AITrader/dashboard_inspect.png', full_page=True)
+    page.screenshot(path='/Users/shailendrakaushik/Projects/Python/AlgoTrading/TradeCraft/dashboard_inspect.png', full_page=True)
 
     # Get localStorage to see what data is stored
     local_storage = page.evaluate('''() => {

@@ -5,7 +5,7 @@ and prints the 2020-2026 baseline for each.
 """
 import subprocess, sys, os, textwrap
 
-BACKEND = "/Users/shailendrakaushik/Documents/Python/AlgoTrading/TradeCraft-1/AITrader-2/backend"
+BACKEND = "/Users/shailendrakaushik/Projects/Python/AlgoTrading/TradeCraft/backend"
 SRC = os.path.join(BACKEND, "app/services/strategies/golden_cross_volume_rotation.py")
 base = open(SRC).read()
 

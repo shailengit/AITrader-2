@@ -10,7 +10,7 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG_DIR="$HOME/Library/Logs/StockScreener"
-HARDENED_SCRIPT="/Users/shailendrakaushik/Documents/Python/AlgoTrading/StockScreener_2/scripts/run_db_updates_hardened.sh"
+HARDENED_SCRIPT="/Users/shailendrakaushik/Projects/Python/AlgoTrading/StockScreener_2/scripts/run_db_updates_hardened.sh"
 
 mkdir -p "$LOG_DIR"
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
