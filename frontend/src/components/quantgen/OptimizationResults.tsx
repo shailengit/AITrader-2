@@ -34,9 +34,7 @@ interface OptimizationResultsProps {
 }
 
 export default function OptimizationResults({ data }: OptimizationResultsProps) {
-  if (!data) return null;
-
-  const { mode, heatmap, windows, oos_equity, max_windows } = data;
+  const { mode, heatmap, windows, oos_equity, max_windows } = data || ({} as OptimizationData);
   const fmt = (val: number | string | undefined) => {
     if (typeof val === 'number') return val.toFixed(3);
     return val ?? 'N/A';
@@ -68,6 +66,8 @@ export default function OptimizationResults({ data }: OptimizationResultsProps) 
     handleScroll();
     return () => container.removeEventListener('scroll', handleScroll);
   }, [showAllWindows, windows?.length]);
+
+  if (!data) return null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
