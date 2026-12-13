@@ -1,9 +1,9 @@
-"""S&P 1500 Intraday (1-Minute) Database Manager — AITrader-2 version.
+"""S&P 1500 Intraday (1-Minute) Database Manager — TradeCraft version.
 
 Downloads and maintains 1-minute OHLCV data for all S&P 1500 stocks plus
 11 sector ETFs in the dedicated `sp1500_1m` PostgreSQL database.
 
-This is the AITrader-2 copy of the updater. It is the SAME logic as the
+This is the TradeCraft copy of the updater. It is the SAME logic as the
 StockScreener_2 version but lives in this project so the TradeCraft launchd
 agent can point at it. It writes to the `Date` column (matching the schema
 after backend/scripts/rename_datetime_column.py), which fixes the

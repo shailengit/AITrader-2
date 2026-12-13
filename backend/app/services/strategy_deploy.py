@@ -24,7 +24,7 @@ from typing import Dict, Optional
 
 logger = logging.getLogger(__name__)
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent  # AITrader-2
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent  # TradeCraft
 STRATEGY_ACCOUNTS_PATH = REPO_ROOT / "backend" / "app" / "services" / "strategy_accounts.py"
 RUN_ALL_PATH = REPO_ROOT / "scripts" / "run_all_strategies.sh"
 STRATEGIES_DIR = REPO_ROOT / "backend" / "app" / "services" / "strategies"

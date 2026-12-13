@@ -1,5 +1,5 @@
 #!/bin/bash
-# Intraday (1-Minute) Database Update Wrapper — AITrader-2
+# Intraday (1-Minute) Database Update Wrapper — TradeCraft
 # Runs backend/scripts/sp1500_database_intraday.py with logging.
 # Scheduled daily at 8:00 AM via launchd (com.tradecraft.intraday-updater).
 
@@ -14,7 +14,7 @@ TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 LOG_FILE="$LOG_DIR/intraday_update_$TIMESTAMP.log"
 
 echo "========================================" | tee -a "$LOG_FILE"
-echo "[$(date)] Starting intraday (1m) database update (AITrader-2)" | tee -a "$LOG_FILE"
+echo "[$(date)] Starting intraday (1m) database update (TradeCraft)" | tee -a "$LOG_FILE"
 echo "========================================" | tee -a "$LOG_FILE"
 
 if "$VENV_PYTHON" "$SCRIPT" 2>&1 | tee -a "$LOG_FILE"; then

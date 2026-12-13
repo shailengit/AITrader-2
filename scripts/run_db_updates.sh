@@ -1,5 +1,5 @@
 #!/bin/bash
-# Daily (1-Day) Database Update Wrapper — AITrader-2
+# Daily (1-Day) Database Update Wrapper — TradeCraft
 # Runs the proven StockScreener_2 daily update batch (technical, metadata,
 # fundamentals) which writes to the sp1500_1d database.
 # Scheduled daily at 6:00 PM via launchd (com.tradecraft.db-updater).
@@ -17,7 +17,7 @@ TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 LOG_FILE="$LOG_DIR/db_update_wrapper_$TIMESTAMP.log"
 
 echo "========================================" | tee -a "$LOG_FILE"
-echo "[$(date)] Starting daily (1d) database update (AITrader-2 wrapper)" | tee -a "$LOG_FILE"
+echo "[$(date)] Starting daily (1d) database update (TradeCraft wrapper)" | tee -a "$LOG_FILE"
 echo "========================================" | tee -a "$LOG_FILE"
 
 if [ ! -x "$HARDENED_SCRIPT" ]; then

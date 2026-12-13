@@ -1,6 +1,6 @@
 ---
 name: strategy-crafter
-description: Use when turning a plain-English trading strategy idea into generated, backtested code in the AITrader-2 stack — creating a new rotation strategy, producing its standalone script alongside its in-app Strategy ABC class, confirming the two agree, or building the HTML performance report for a strategy or batch backtest.
+description: Use when turning a plain-English trading strategy idea into generated, backtested code in the TradeCraft stack — creating a new rotation strategy, producing its standalone script alongside its in-app Strategy ABC class, confirming the two agree, or building the HTML performance report for a strategy or batch backtest.
 ---
 
 # Strategy Crafter — Natural Language to Verified, Reported Strategy
@@ -299,7 +299,7 @@ When generating code, avoid these common issues:
 
 ## Empirical Findings (Golden Cross Volume Rotation, 2020-2026 backtest)
 
-These are measured results from a real sweep on the AITrader-2 stack. They are
+These are measured results from a real sweep on the TradeCraft stack. They are
 strong priors for future rotation strategies, not guarantees.
 
 These are **design priors**, measured on the Golden Cross Volume Rotation lineage.
