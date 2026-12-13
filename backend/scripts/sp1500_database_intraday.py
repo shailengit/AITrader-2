@@ -3,10 +3,10 @@
 Downloads and maintains 1-minute OHLCV data for all S&P 1500 stocks plus
 11 sector ETFs in the dedicated `sp1500_1m` PostgreSQL database.
 
-This is the TradeCraft copy of the updater. It is the SAME logic as the
-StockScreener_2 version but lives in this project so the TradeCraft launchd
-agent can point at it. It writes to the `Date` column (matching the schema
-after backend/scripts/rename_datetime_column.py), which fixes the
+This is the TradeCraft copy of the updater, maintained in this repository so
+the TradeCraft launchd agent (scripts/run_intraday_update.sh) can point at it.
+It writes to the `Date` column (matching the schema after
+backend/scripts/rename_datetime_column.py), which fixes the
 "column Datetime does not exist" failure.
 
 NOTE: yfinance caps 1-minute history at 7 calendar days per request, so this
@@ -24,6 +24,10 @@ from tqdm import tqdm
 from sqlalchemy import create_engine, text
 from datetime import datetime, timedelta
 
+from db_env import load_env
+
+load_env()
+
 
 def clean_symbols(string):
     return string.replace('.', '-')
@@ -32,7 +36,7 @@ def clean_symbols(string):
 class SP1500IntradayDB:
     def __init__(self):
         self.user = os.getenv("DB_USER", "postgres")
-        self.password = os.getenv("DB_PASSWORD", "sarina00")
+        self.password = os.getenv("DB_PASSWORD", "")
         self.host = os.getenv("DB_HOST", "127.0.0.1")
         self.port = os.getenv("DB_PORT", "5431")
         self.db_name = "sp1500_1m"

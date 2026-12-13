@@ -1,23 +1,23 @@
 #!/bin/bash
 # Daily (1-Day) Database Update Wrapper — TradeCraft
-# Runs the proven StockScreener_2 daily update batch (technical, metadata,
-# fundamentals) which writes to the sp1500_1d database.
-# Scheduled daily at 6:00 PM via launchd (com.tradecraft.db-updater).
+# Delegates to the hardened batch in this repo's scripts/ directory, which runs
+# the four sp1500_1d updaters (technical, metadata, fundamentals) from
+# backend/scripts/. Scheduled daily at 6:00 PM via launchd
+# (com.tradecraft.db-updater).
 #
-# The original AITrader-1/data_updates/run_db_updates.sh was deleted, which
-# silently broke the daily update. This wrapper restores it by delegating to
-# the working hardened batch in StockScreener_2.
+# Credentials come from the repository .env (see backend/scripts/db_env.py).
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 LOG_DIR="$HOME/Library/Logs/StockScreener"
-HARDENED_SCRIPT="/Users/shailendrakaushik/Projects/Python/AlgoTrading/StockScreener_2/scripts/run_db_updates_hardened.sh"
+HARDENED_SCRIPT="$SCRIPT_DIR/run_db_updates_hardened.sh"
 
 mkdir -p "$LOG_DIR"
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 LOG_FILE="$LOG_DIR/db_update_wrapper_$TIMESTAMP.log"
 
 echo "========================================" | tee -a "$LOG_FILE"
-echo "[$(date)] Starting daily (1d) database update (TradeCraft wrapper)" | tee -a "$LOG_FILE"
+echo "[$(date)] Starting daily (1d) database update (TradeCraft, $PROJECT_DIR)" | tee -a "$LOG_FILE"
 echo "========================================" | tee -a "$LOG_FILE"
 
 if [ ! -x "$HARDENED_SCRIPT" ]; then

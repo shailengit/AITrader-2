@@ -66,11 +66,9 @@ BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(BACKEND)
 sys.path.insert(0, BACKEND)
 
-os.environ.setdefault("DB_USER", "postgres")
-os.environ.setdefault("DB_PASSWORD", "sarina00")
-os.environ.setdefault("DB_HOST", "127.0.0.1")
-os.environ.setdefault("DB_PORT", "5431")
-os.environ.setdefault("DB_NAME", "sp1500_1d")
+from db_env import load_env  # noqa: E402  (script directory is on sys.path)
+
+load_env()  # DB credentials come from the repository .env
 
 import pandas as pd
 
