@@ -142,8 +142,10 @@ echo "========================================" | tee -a "$LOG_FILE"
 echo "[$(date)] Batch complete: $SUCCESS_COUNT/${#SCRIPTS[@]} succeeded" | tee -a "$LOG_FILE"
 echo "========================================" | tee -a "$LOG_FILE"
 
-# Capture AAPL max date as a freshness proxy (credentials from .env)
-AAPL_MAX_DATE=$("$VENV_PYTHON" - <<'PY' 2>/dev/null
+# Capture AAPL max date as a freshness proxy (credentials from .env).
+# Run from backend/scripts so `import db_env` resolves: a script fed on stdin
+# only finds modules in the current directory, not next to this shell script.
+AAPL_MAX_DATE=$(cd "$PY_DIR" && "$VENV_PYTHON" - <<'PY' 2>/dev/null
 try:
     from sqlalchemy import create_engine, text
     from db_env import database_url
